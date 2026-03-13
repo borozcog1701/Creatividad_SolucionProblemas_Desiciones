@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OA3 · Perspectivas Múltiples</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8f6f0;
+    --ink: #2c2416;
+    --warm: #8b6914;
+    --rose: #9b3a4a;
+    --sage: #3a6b4a;
+    --sky: #2a5a8b;
+    --violet: #5a3a8b;
+    --sand: #e8dfc8;
+    --card: #ffffff;
+    --muted: #7a6e5e;
+    --border: rgba(44,36,22,0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header { text-align: center; margin-bottom: 2rem; max-width: 640px; }
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--rose);
+    border: 1px solid var(--rose);
+    padding: 4px 14px;
+    border-radius: 2px;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 300;
+    line-height: 1.2;
+    margin-bottom: 0.75rem;
+  }
+  h1 em { font-style: italic; color: var(--rose); }
+  .subtitle { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  /* Situación */
+  .situation-bar {
+    width: 100%;
+    max-width: 720px;
+    background: var(--ink);
+    color: #f8f6f0;
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .situation-num {
+    font-family: 'Fraunces', serif;
+    font-size: 2.5rem;
+    font-weight: 300;
+    color: rgba(255,255,255,0.25);
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .situation-content {}
+  .situation-label { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 0.5rem; }
+  .situation-text { font-family: 'Fraunces', serif; font-size: 16px; line-height: 1.6; font-weight: 300; }
+
+  .situation-nav {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+  }
+  .sn-btn {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    opacity: 0.3;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .sn-btn.active { opacity: 1; background: var(--rose); width: 24px; border-radius: 4px; }
+
+  /* Perspectivas */
+  .perspectives-container { width: 100%; max-width: 720px; }
+  .perspectives-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .perspectives-header h3 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .role-progress { font-size: 12px; color: var(--muted); }
+
+  .roles-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 560px) { .roles-grid { grid-template-columns: 1fr; } }
+
+  .role-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .role-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(44,36,22,0.08); }
+  .role-card.active { border-width: 2px; }
+  .role-card.done { opacity: 0.7; }
+
+  .role-header {
+    padding: 1rem 1.25rem 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .role-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .role-name { font-size: 14px; font-weight: 500; }
+  .role-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .role-questions {
+    padding: 0.75rem 1.25rem 1rem;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+  .role-card.active .role-questions { display: block; }
+  .role-q {
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 0.5rem;
+    line-height: 1.5;
+    padding-left: 0.75rem;
+    border-left: 2px solid currentColor;
+  }
+  textarea {
+    width: 100%;
+    min-height: 90px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--bg);
+    resize: vertical;
+    margin-top: 0.5rem;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+  textarea:focus { outline: none; border-color: var(--rose); }
+  .done-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--sage);
+    margin-top: 0.5rem;
+  }
+
+  /* Panel de síntesis */
+  .synthesis-panel {
+    width: 100%;
+    max-width: 720px;
+    display: none;
+  }
+  .synthesis-panel.visible { display: block; }
+  .synthesis-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .synthesis-card h4 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+  .perspectives-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .psummary-item {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid;
+  }
+  .psummary-label { font-size: 11px; font-weight: 500; margin-bottom: 4px; }
+  .psummary-text { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .synthesis-q {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1.6;
+    color: var(--ink);
+    margin-bottom: 1rem;
+  }
+
+  .pattern-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .pattern-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    background: var(--sand);
+    color: var(--warm);
+    border: 1px solid rgba(139,105,20,0.2);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pattern-chip:hover, .pattern-chip.selected {
+    background: var(--warm);
+    color: #fff;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn:hover { background: var(--ink); color: #fff; }
+  .btn-rose { background: var(--rose); border-color: var(--rose); color: #fff; }
+  .btn-rose:hover { background: #7d2e3c; }
+  .btn-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem; }
+
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+  .animate { animation: slideIn 0.3s ease forwards; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="badge">OA3 · Creatividad · Empatía</div>
+  <h1>Ver con <em>otros ojos</em></h1>
+  <p class="subtitle">La misma situación, cuatro miradas distintas. Escribe desde cada perspectiva y descubre lo que no habías notado.</p>
+</header>
+
+<div class="situation-bar">
+  <div class="situation-num" id="sit-num">01</div>
+  <div class="situation-content">
+    <div class="situation-label">Situación</div>
+    <div class="situation-text" id="sit-text"></div>
+  </div>
+</div>
+<div class="situation-nav" id="sit-nav"></div>
+
+<div class="perspectives-container">
+  <div class="perspectives-header">
+    <h3>Elige un rol y escribe desde esa perspectiva</h3>
+    <div class="role-progress" id="role-progress">0 / 4 perspectivas</div>
+  </div>
+  <div class="roles-grid" id="roles-grid"></div>
+
+  <div style="text-align:center">
+    <button class="btn btn-rose" id="btn-synthesize" onclick="showSynthesis()" disabled>Ver síntesis de perspectivas →</button>
+  </div>
+</div>
+
+<div class="synthesis-panel" id="synthesis-panel">
+  <div class="synthesis-card">
+    <h4>Mosaico de perspectivas</h4>
+    <div class="perspectives-summary" id="persp-summary"></div>
+    <h4 style="margin-top:1rem">¿Qué patrones notas?</h4>
+    <div class="pattern-chips" id="pattern-chips"></div>
+  </div>
+  <div class="synthesis-card">
+    <h4>Pregunta de síntesis</h4>
+    <p class="synthesis-q" id="synthesis-q"></p>
+    <textarea placeholder="Escribe tu reflexión de cierre..."></textarea>
+    <div class="btn-row">
+      <button class="btn" onclick="nextSituation()">Siguiente situación →</button>
+    </div>
+    <div style="margin-top:1.25rem;background:var(--sand);border-radius:8px;padding:1.25rem;">
+      <div style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--warm);margin-bottom:0.75rem;">📄 Generar constancia de actividad</div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+        <input type="text" id="student-name" placeholder="Tu nombre completo" style="flex:1;min-width:180px;padding:9px 12px;background:#fff;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;color:var(--ink);">
+        <input type="text" id="student-group" placeholder="Grupo / Grado" style="width:120px;padding:9px 12px;background:#fff;border:1px solid var(--border);border-radius:4px;font-family:'Inter',sans-serif;font-size:13px;color:var(--ink);">
+      </div>
+      <button class="btn" onclick="generatePDF()" style="width:100%;justify-content:center;background:var(--rose);border-color:var(--rose);color:#fff;">↓ Descargar constancia PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const situations = [
+  {
+    text: "Un estudiante llega tarde todos los días a la primera clase. El maestro lo ha llamado la atención frente al grupo en tres ocasiones. Hoy el estudiante entró y se fue directamente a sentarse sin decir nada.",
+    roles: [
+      { emoji:'🧑‍🎓', name:'El estudiante', color:'var(--sky)', desc:'Quien vive la situación',
+        qs:['¿Qué está sintiendo al entrar al salón?','¿Qué contexto no conocen los demás?'] },
+      { emoji:'👩‍🏫', name:'El maestro', color:'var(--rose)', desc:'Quien gestiona el aula',
+        qs:['¿Qué le preocupa más allá de la tardanza?','¿Qué está tratando de proteger con sus llamadas de atención?'] },
+      { emoji:'👥', name:'Compañero cercano', color:'var(--sage)', desc:'Observador cercano',
+        qs:['¿Cómo te afecta esta situación a ti?','¿Sabes algo que los demás no saben?'] },
+      { emoji:'🏫', name:'Director(a)', color:'var(--violet)', desc:'Perspectiva institucional',
+        qs:['¿Qué responsabilidad tiene la escuela aquí?','¿Qué política debería existir?'] },
+    ],
+    synthesisQ: "¿Puede haber múltiples personas 'con razón' al mismo tiempo? ¿Qué cambiaría si cada uno conociera la perspectiva de los demás?"
+  },
+  {
+    text: "Un grupo de estudiantes pidió al maestro cambiar la fecha del examen porque coincide con un evento escolar importante. El maestro se negó diciendo que ya había planeado el tema así. La mitad del grupo no fue al evento.",
+    roles: [
+      { emoji:'🧑‍🎓', name:'Estudiante A (fue al evento)', color:'var(--sky)', desc:'Perdió tiempo de estudio',
+        qs:['¿Qué sacrificaste y por qué?','¿Cómo te sientes respecto a los que no fueron?'] },
+      { emoji:'🧑‍💻', name:'Estudiante B (no fue)', color:'var(--sage)', desc:'Se quedó a estudiar',
+        qs:['¿Por qué tomaste esa decisión?','¿Crees que fue justa la situación?'] },
+      { emoji:'👩‍🏫', name:'El maestro', color:'var(--rose)', desc:'Mantuvo la fecha',
+        qs:['¿Qué valor estabas protegiendo?','¿Considerarías hacer algo diferente?'] },
+      { emoji:'👨‍👩‍👧', name:'Familia de un estudiante', color:'var(--warm)', desc:'Perspectiva externa',
+        qs:['¿Cómo percibes este conflicto desde fuera?','¿Qué le dirías a tu hijo/a?'] },
+    ],
+    synthesisQ: "¿Es posible que una regla sea 'justa' y al mismo tiempo 'inequitativa'? ¿Cuál sería una solución que respete las distintas perspectivas?"
+  },
+  {
+    text: "En clase de ciencias, se propone un proyecto ambiental: limpiar el parque cercano. Algunos estudiantes lo ven como una oportunidad; otros lo sienten como trabajo no académico. El debate en clase se calentó.",
+    roles: [
+      { emoji:'🌱', name:'Estudiante entusiasta', color:'var(--sage)', desc:'Apoya el proyecto',
+        qs:['¿Qué valor tiene esto para ti más allá de la calificación?','¿Cómo convencerías a los demás?'] },
+      { emoji:'📚', name:'Estudiante escéptico', color:'var(--sky)', desc:'Prefiere el aula',
+        qs:['¿Qué te preocupa del proyecto?','¿Qué necesitarías para ver su valor académico?'] },
+      { emoji:'👩‍🏫', name:'La maestra de ciencias', color:'var(--rose)', desc:'Diseñó la actividad',
+        qs:['¿Qué habilidades quieres desarrollar con esto?','¿Cómo mides el aprendizaje aquí?'] },
+      { emoji:'🏙️', name:'Habitante del barrio', color:'var(--violet)', desc:'Perspectiva comunitaria',
+        qs:['¿Qué significa para ti que los estudiantes vengan al parque?','¿Qué esperas de ellos?'] },
+    ],
+    synthesisQ: "¿El aprendizaje ocurre solo dentro del aula? ¿Qué pierde y qué gana cada perspectiva en esta situación?"
+  }
+];
+
+let currentSit = 0;
+let responses = {};
+let activeRole = null;
+
+function loadSituation(idx) {
+  currentSit = idx;
+  activeRole = null;
+  responses[idx] = responses[idx] || {};
+  document.getElementById('sit-num').textContent = String(idx + 1).padStart(2, '0');
+  document.getElementById('sit-text').textContent = situations[idx].text;
+  document.getElementById('synthesis-panel').classList.remove('visible');
+  renderNav();
+  renderRoles();
+  checkProgress();
+}
+
+function renderNav() {
+  const nav = document.getElementById('sit-nav');
+  nav.innerHTML = '';
+  situations.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'sn-btn' + (i === currentSit ? ' active' : '');
+    btn.onclick = () => loadSituation(i);
+    nav.appendChild(btn);
+  });
+}
+
+function renderRoles() {
+  const grid = document.getElementById('roles-grid');
+  grid.innerHTML = '';
+  const s = situations[currentSit];
+  s.roles.forEach((role, ri) => {
+    const saved = (responses[currentSit] || {})[ri] || '';
+    const isActive = activeRole === ri;
+    const isDone = saved.trim().length > 20;
+
+    const card = document.createElement('div');
+    card.className = `role-card${isActive ? ' active' : ''}${isDone && !isActive ? ' done' : ''}`;
+    card.style.borderColor = isActive ? role.color : '';
+
+    card.innerHTML = `
+      <div class="role-header">
+        <div class="role-avatar" style="background:${role.color}20;color:${role.color}">${role.emoji}</div>
+        <div>
+          <div class="role-name" style="color:${isActive ? role.color : 'inherit'}">${role.name}</div>
+          <div class="role-desc">${role.desc}</div>
+        </div>
+        ${isDone ? `<div style="margin-left:auto;font-size:18px;color:var(--sage)">✓</div>` : ''}
+      </div>
+      <div class="role-questions">
+        ${role.qs.map(q => `<p class="role-q" style="border-color:${role.color}">${q}</p>`).join('')}
+        <textarea placeholder="Escribe desde la perspectiva de ${role.name}..." 
+          id="ta-${currentSit}-${ri}"
+          onchange="saveResponse(${ri}, this.value)">${saved}</textarea>
+        ${isDone ? `<div class="done-badge">✓ Perspectiva guardada</div>` : ''}
+      </div>
+    `;
+
+    if (!isActive) {
+      card.querySelector('.role-header').onclick = () => {
+        activeRole = ri;
+        renderRoles();
+        setTimeout(() => {
+          const ta = document.getElementById(`ta-${currentSit}-${ri}`);
+          if (ta) ta.focus();
+        }, 100);
+      };
+    }
+
+    grid.appendChild(card);
+  });
+}
+
+function saveResponse(ri, val) {
+  if (!responses[currentSit]) responses[currentSit] = {};
+  responses[currentSit][ri] = val;
+  checkProgress();
+  renderRoles();
+}
+
+function checkProgress() {
+  const s = situations[currentSit];
+  const done = s.roles.filter((_, ri) => (responses[currentSit]?.[ri] || '').trim().length > 20).length;
+  document.getElementById('role-progress').textContent = `${done} / ${s.roles.length} perspectivas`;
+  document.getElementById('btn-synthesize').disabled = done < 2;
+}
+
+function showSynthesis() {
+  const s = situations[currentSit];
+  const panel = document.getElementById('synthesis-panel');
+  panel.classList.add('visible');
+
+  const summary = document.getElementById('persp-summary');
+  summary.innerHTML = s.roles.map((role, ri) => {
+    const text = (responses[currentSit]?.[ri] || '').trim();
+    if (!text) return '';
+    return `
+      <div class="psummary-item" style="border-color:${role.color}">
+        <div class="psummary-label" style="color:${role.color}">${role.emoji} ${role.name}</div>
+        <div class="psummary-text">${text.slice(0, 100)}${text.length > 100 ? '…' : ''}</div>
+      </div>
+    `;
+  }).join('');
+
+  const patterns = ['Conflicto de valores', 'Falta de comunicación', 'Diferencia de poder', 'Necesidades no expresadas', 'Reglas vs personas', 'Perspectiva incompleta'];
+  const pchips = document.getElementById('pattern-chips');
+  pchips.innerHTML = patterns.map(p => `<span class="pattern-chip" onclick="this.classList.toggle('selected')">${p}</span>`).join('');
+  document.getElementById('synthesis-q').textContent = s.synthesisQ;
+  panel.scrollIntoView({ behavior: 'smooth' });
+}
+
+function nextSituation() {
+  const next = (currentSit + 1) % situations.length;
+  loadSituation(next);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+loadSituation(0);
+
+function generatePDF() {
+  const name = document.getElementById('student-name').value.trim();
+  const group = document.getElementById('student-group').value.trim();
+  if (!name) { alert('Por favor escribe tu nombre.'); return; }
+  const s = situations[currentSit];
+  const doneRoles = s.roles.filter((_,ri) => (responses[currentSit]?.[ri]||'').trim().length > 10);
+  if (doneRoles.length === 0) { alert('Completa al menos una perspectiva antes de generar la constancia.'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const W=210, M=18;
+  let y=0;
+
+  doc.setFillColor(44,36,22);
+  doc.rect(0,0,W,38,'F');
+  doc.setFillColor(155,58,74);
+  doc.rect(0,34,W,4,'F');
+  doc.setTextColor(248,246,240);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18);
+  doc.text('OA3 · Ver con Otros Ojos', M, 16);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(10);
+  doc.setTextColor(180,165,140);
+  doc.text('Objeto de aprendizaje · Creatividad y Empatía', M, 25);
+  doc.text('Constancia de participación', M, 31);
+
+  y=50;
+  doc.setFillColor(232,223,200);
+  doc.roundedRect(M,y,W-M*2,28,3,3,'F');
+  doc.setTextColor(44,36,22);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.text('Estudiante:', M+6, y+9);
+  doc.setFont('helvetica','normal');
+  doc.text(name, M+32, y+9);
+  doc.setFont('helvetica','bold');
+  doc.text('Grupo:', M+6, y+18);
+  doc.setFont('helvetica','normal');
+  doc.text(group||'--', M+22, y+18);
+  doc.setFont('helvetica','bold');
+  doc.text('Fecha:', W/2+4, y+9);
+  doc.setFont('helvetica','normal');
+  doc.text(new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}), W/2+18, y+9);
+  const code='OA3-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).substr(2,4).toUpperCase();
+  doc.setFont('helvetica','bold');
+  doc.text('Codigo:', W/2+4, y+18);
+  doc.setFont('courier','bold');
+  doc.setTextColor(155,58,74);
+  doc.text(code, W/2+20, y+18);
+
+  y+=36;
+  doc.setTextColor(44,36,22);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(12);
+  doc.text('Situacion analizada', M, y);
+  y+=6;
+  doc.setFillColor(155,58,74);
+  doc.rect(M,y,35,0.5,'F');
+  y+=7;
+  doc.setFont('helvetica','italic');
+  doc.setFontSize(10);
+  doc.setTextColor(80,60,50);
+  const sitLines = doc.splitTextToSize(s.text, W-M*2);
+  doc.text(sitLines, M, y);
+  y+=sitLines.length*5+10;
+
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(12);
+  doc.setTextColor(44,36,22);
+  doc.text('Perspectivas desarrolladas ('+doneRoles.length+' de '+s.roles.length+')', M, y);
+  y+=6;
+  doc.setFillColor(155,58,74);
+  doc.rect(M,y,50,0.5,'F');
+  y+=8;
+
+  const roleColors = [[42,90,139],[58,107,74],[155,58,74],[90,58,139]];
+  s.roles.forEach((role, ri) => {
+    const text = (responses[currentSit]?.[ri]||'').trim();
+    if (!text) return;
+    if (y > 255) { doc.addPage(); y=20; }
+    const lines = doc.splitTextToSize(text, W-M*2-14);
+    const bh = lines.length*5+14;
+    doc.setFillColor(248,245,240);
+    doc.roundedRect(M,y,W-M*2,bh,2,2,'F');
+    const [r,g,b] = roleColors[ri]||[100,100,100];
+    doc.setFillColor(r,g,b);
+    doc.rect(M,y,2.5,bh,'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(9);
+    doc.setTextColor(r,g,b);
+    doc.text(role.name+' — '+role.desc, M+6, y+8);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(10);
+    doc.setTextColor(44,36,22);
+    doc.text(lines, M+6, y+14);
+    y+=bh+5;
+  });
+
+  const synthText = document.querySelector?.('#synthesis-panel textarea')?.value||'';
+  if (synthText && synthText.trim()) {
+    if (y>240) { doc.addPage(); y=20; }
+    y+=4;
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(11);
+    doc.setTextColor(44,36,22);
+    doc.text('Reflexion de sintesis', M, y);
+    y+=7;
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(10);
+    doc.setTextColor(80,70,60);
+    const rLines = doc.splitTextToSize(synthText, W-M*2);
+    doc.text(rLines, M, y);
+    y+=rLines.length*5+4;
+  }
+
+  const footY=Math.max(y+10,268);
+  doc.setFillColor(44,36,22);
+  doc.rect(0,footY,W,22,'F');
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.setTextColor(150,130,110);
+  doc.text('Constancia de participacion · Codigo: '+code, W/2, footY+8, {align:'center'});
+  doc.text('Generado el '+new Date().toLocaleString('es-MX'), W/2, footY+15, {align:'center'});
+
+  doc.save('constancia_OA3_'+name.replace(/\s+/g,'_')+'.pdf');
+}
+</script>
+</body>
+</html>

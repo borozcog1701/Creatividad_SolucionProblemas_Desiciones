@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OA4 · Causa y Efecto</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafafa;
+    --ink: #111827;
+    --surface: #ffffff;
+    --border: #e5e7eb;
+    --muted: #6b7280;
+    --blue: #2563eb;
+    --green: #059669;
+    --amber: #d97706;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --blue-l: #dbeafe;
+    --green-l: #d1fae5;
+    --amber-l: #fef3c7;
+    --red-l: #fee2e2;
+    --purple-l: #ede9fe;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header { text-align: center; margin-bottom: 2rem; max-width: 700px; }
+  .badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--blue);
+    background: var(--blue-l);
+    padding: 4px 12px;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+  }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 500; margin-bottom: 0.5rem; }
+  h1 span { color: var(--blue); }
+  .subtitle { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  /* Problema selector */
+  .problem-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 720px;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 500px) { .problem-nav { grid-template-columns: 1fr; } }
+  .prob-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 0.875rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  .prob-btn:hover { border-color: var(--blue); }
+  .prob-btn.active { border-color: var(--blue); background: var(--blue-l); }
+  .prob-emoji { font-size: 22px; display: block; margin-bottom: 6px; }
+  .prob-title { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .prob-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Problem statement */
+  .problem-box {
+    width: 100%;
+    max-width: 720px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .problem-box span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; opacity: 0.5; display: block; margin-bottom: 0.5rem; }
+
+  /* Main board */
+  .board {
+    width: 100%;
+    max-width: 720px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    align-items: start;
+  }
+  @media (max-width: 560px) { .board { grid-template-columns: 1fr; } }
+
+  .col-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: 0.75rem;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+  .col-header.cause { background: var(--red-l); color: var(--red); }
+  .col-header.effect { background: var(--purple-l); color: var(--purple); }
+  .col-header-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  .drop-zone {
+    min-height: 280px;
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .drop-zone.over { border-color: var(--blue); background: var(--blue-l); }
+  .drop-zone-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-height: 80px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* Cards banco */
+  .bank-section { width: 100%; max-width: 720px; margin-bottom: 2rem; }
+  .bank-header { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; }
+  .bank-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    min-height: 80px;
+    padding: 0.75rem;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .item-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 400;
+    cursor: grab;
+    user-select: none;
+    transition: all 0.2s;
+    border: 1.5px solid transparent;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .item-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .item-card.dragging { opacity: 0.4; transform: scale(0.95); }
+  .item-card.cause-card { background: #fff5f5; border-color: #fecaca; color: var(--red); }
+  .item-card.effect-card { background: #f5f3ff; border-color: #ddd6fe; color: var(--purple); }
+  .item-card.correct { border-color: var(--green); background: var(--green-l); }
+  .item-card.wrong { border-color: var(--red); animation: shake 0.3s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+
+  /* Control bar */
+  .controls {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .score-display {
+    display: flex;
+    gap: 1.5rem;
+  }
+  .score-item { text-align: center; }
+  .score-num { font-family: 'IBM Plex Mono', monospace; font-size: 1.5rem; font-weight: 500; }
+  .score-lbl { font-size: 11px; color: var(--muted); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 20px;
+    border-radius: 6px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    transition: all 0.2s;
+  }
+  .btn:hover { background: var(--bg); border-color: var(--ink); }
+  .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn-blue:hover { background: #1d4ed8; }
+  .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn-green:hover { background: #047857; }
+
+  /* Result panel */
+  .result-panel {
+    width: 100%;
+    max-width: 720px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: none;
+  }
+  .result-panel.visible { display: block; }
+  .result-panel h4 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+  .insight-list { display: flex; flex-direction: column; gap: 0.625rem; }
+  .insight-item {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    background: var(--bg);
+    border-left: 3px solid;
+  }
+  .insight-item.correct { border-color: var(--green); }
+  .insight-item.wrong { border-color: var(--red); }
+  .insight-chain {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 90px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    margin-top: 1rem;
+    resize: vertical;
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  textarea:focus { outline: none; border-color: var(--blue); }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="badge">OA4 · SOLUCIÓN DE PROBLEMAS</div>
+  <h1>Diagrama <span>Causa · Efecto</span></h1>
+  <p class="subtitle">Arrastra cada tarjeta a la columna correcta. Identifica qué produce el problema y qué resultado genera.</p>
+</header>
+
+<div class="problem-nav" id="prob-nav"></div>
+<div class="problem-box">
+  <span>// Problema central</span>
+  <div id="prob-text"></div>
+</div>
+
+<div class="controls">
+  <div class="score-display">
+    <div class="score-item">
+      <div class="score-num" id="sc-correct" style="color:var(--green)">0</div>
+      <div class="score-lbl">Correctas</div>
+    </div>
+    <div class="score-item">
+      <div class="score-num" id="sc-wrong" style="color:var(--red)">0</div>
+      <div class="score-lbl">Incorrectas</div>
+    </div>
+    <div class="score-item">
+      <div class="score-num" id="sc-pct" style="color:var(--blue)">0%</div>
+      <div class="score-lbl">Precisión</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:0.5rem">
+    <button class="btn" onclick="resetBoard()">↺ Reiniciar</button>
+    <button class="btn btn-blue" id="btn-check" onclick="checkAnswers()">Verificar →</button>
+  </div>
+</div>
+
+<div class="bank-section">
+  <div class="bank-header">Banco de tarjetas · arrastra a la columna correcta</div>
+  <div class="bank-cards" id="bank" ondragover="allowDrop(event)" ondrop="dropToBank(event)"></div>
+</div>
+
+<div class="board">
+  <div>
+    <div class="col-header cause"><div class="col-header-dot"></div>CAUSAS · ¿Por qué ocurre?</div>
+    <div class="drop-zone" id="zone-cause" ondragover="allowDrop(event)" ondrop="dropToZone(event,'cause')">
+      <div class="drop-zone-hint" id="hint-cause">Suelta aquí las causas</div>
+    </div>
+  </div>
+  <div>
+    <div class="col-header effect"><div class="col-header-dot"></div>EFECTOS · ¿Qué produce?</div>
+    <div class="drop-zone" id="zone-effect" ondragover="allowDrop(event)" ondrop="dropToZone(event,'effect')">
+      <div class="drop-zone-hint" id="hint-effect">Suelta aquí los efectos</div>
+    </div>
+  </div>
+</div>
+
+<div class="result-panel" id="result-panel">
+  <h4>Análisis de tu clasificación</h4>
+  <div class="insight-list" id="insight-list"></div>
+  <h4 style="margin-top:1.25rem">Reflexión de cierre</h4>
+  <p style="font-size:14px;color:var(--muted);margin:0.5rem 0;line-height:1.6;" id="reflect-q"></p>
+  <textarea placeholder="Escribe tu análisis..."></textarea>
+  <div style="display:flex;gap:0.75rem;margin-top:1rem;flex-wrap:wrap">
+    <button class="btn" onclick="resetBoard()">↺ Reintentar</button>
+    <button class="btn btn-green" onclick="nextProblem()">Siguiente problema →</button>
+  </div>
+  <div style="margin-top:1.25rem;background:var(--green-l);border:1px solid #a7f3d0;border-radius:8px;padding:1.25rem;">
+    <div style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--green);margin-bottom:0.75rem;">📄 Generar constancia de actividad</div>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+      <input type="text" id="student-name" placeholder="Tu nombre completo" style="flex:1;min-width:180px;padding:9px 12px;background:#fff;border:1.5px solid var(--border);border-radius:6px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;color:var(--ink);">
+      <input type="text" id="student-group" placeholder="Grupo / Grado" style="width:120px;padding:9px 12px;background:#fff;border:1.5px solid var(--border);border-radius:6px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;color:var(--ink);">
+    </div>
+    <button class="btn btn-green" onclick="generatePDF()" style="width:100%;justify-content:center;">↓ Descargar constancia PDF</button>
+  </div>
+</div>
+
+<script>
+const problems = [
+  {
+    emoji: '📉',
+    title: 'Bajo rendimiento',
+    sub: 'Académico',
+    text: 'Un grupo de estudiantes presenta calificaciones progresivamente más bajas a lo largo del semestre.',
+    items: [
+      { id:1, text:'Falta de hábitos de estudio', type:'cause' },
+      { id:2, text:'Dificultad para concentrarse en casa', type:'cause' },
+      { id:3, text:'El maestro no da retroalimentación clara', type:'cause' },
+      { id:4, text:'Desinterés por los temas del programa', type:'cause' },
+      { id:5, text:'Reprobación de materias clave', type:'effect' },
+      { id:6, text:'Baja autoestima académica', type:'effect' },
+      { id:7, text:'Mayor ausentismo escolar', type:'effect' },
+      { id:8, text:'Tensión familiar por las notas', type:'effect' },
+    ],
+    reflectQ: "¿Cuál de estas causas tiene más impacto y es más fácil de intervenir? ¿Qué harías primero?"
+  },
+  {
+    emoji: '⚔️',
+    title: 'Conflicto en grupo',
+    sub: 'Trabajo colaborativo',
+    text: 'Un equipo de trabajo dentro del aula tiene fricciones constantes y no logra avanzar en sus proyectos.',
+    items: [
+      { id:1, text:'Roles mal definidos desde el inicio', type:'cause' },
+      { id:2, text:'Un integrante domina todas las decisiones', type:'cause' },
+      { id:3, text:'No hay acuerdos sobre comunicación', type:'cause' },
+      { id:4, text:'Diferencias personales previas entre miembros', type:'cause' },
+      { id:5, text:'Entregas incompletas o tardías', type:'effect' },
+      { id:6, text:'Exclusión de algunos miembros del proceso', type:'effect' },
+      { id:7, text:'Ambiente hostil en el salón', type:'effect' },
+      { id:8, text:'Aprendizaje individual, no colectivo', type:'effect' },
+    ],
+    reflectQ: "¿Qué causa es más difícil de resolver sin ayuda externa? ¿Cuál es responsabilidad del equipo?"
+  },
+  {
+    emoji: '📵',
+    title: 'Distracción digital',
+    sub: 'Gestión del aprendizaje',
+    text: 'En la escuela se detecta que el uso no educativo de dispositivos está afectando el ambiente de aprendizaje.',
+    items: [
+      { id:1, text:'Redes sociales más atractivas que el tema', type:'cause' },
+      { id:2, text:'Falta de normas claras sobre el uso del celular', type:'cause' },
+      { id:3, text:'Contenido escolar poco significativo', type:'cause' },
+      { id:4, text:'Presión de grupo para estar conectado', type:'cause' },
+      { id:5, text:'Pérdida de habilidades de atención sostenida', type:'effect' },
+      { id:6, text:'Tensión entre docentes y estudiantes', type:'effect' },
+      { id:7, text:'Brecha en el aprendizaje entre quienes se distraen y quienes no', type:'effect' },
+      { id:8, text:'Ansiedad cuando no hay acceso al teléfono', type:'effect' },
+    ],
+    reflectQ: "¿La tecnología es el problema o la forma en que la gestionamos? ¿Cuál debería ser la respuesta de la escuela?"
+  }
+];
+
+let currentProb = 0;
+let dragged = null;
+let causeItems = [];
+let effectItems = [];
+let bankItems = [];
+let checkedState = {};
+
+function loadProblem(idx) {
+  currentProb = idx;
+  causeItems = [];
+  effectItems = [];
+  checkedState = {};
+  document.getElementById('result-panel').classList.remove('visible');
+  const p = problems[idx];
+  bankItems = [...p.items].sort(() => Math.random() - 0.5);
+  document.getElementById('prob-text').textContent = p.text;
+  document.getElementById('sc-correct').textContent = '0';
+  document.getElementById('sc-wrong').textContent = '0';
+  document.getElementById('sc-pct').textContent = '0%';
+  renderNav();
+  renderAll();
+}
+
+function renderNav() {
+  const nav = document.getElementById('prob-nav');
+  nav.innerHTML = '';
+  problems.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'prob-btn' + (i === currentProb ? ' active' : '');
+    btn.innerHTML = `<span class="prob-emoji">${p.emoji}</span><div class="prob-title">${p.title}</div><div class="prob-sub">${p.sub}</div>`;
+    btn.onclick = () => loadProblem(i);
+    nav.appendChild(btn);
+  });
+}
+
+function renderAll() {
+  renderBank();
+  renderZone('cause');
+  renderZone('effect');
+}
+
+function createCard(item) {
+  const div = document.createElement('div');
+  div.className = `item-card ${checkedState[item.id] || ''}`;
+  div.draggable = true;
+  div.id = `card-${item.id}`;
+  div.dataset.id = item.id;
+  div.textContent = item.text;
+  div.addEventListener('dragstart', e => {
+    dragged = item.id;
+    div.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  div.addEventListener('dragend', () => div.classList.remove('dragging'));
+  return div;
+}
+
+function renderBank() {
+  const bank = document.getElementById('bank');
+  bank.innerHTML = '';
+  bankItems.forEach(item => bank.appendChild(createCard(item)));
+}
+
+function renderZone(zone) {
+  const el = document.getElementById(`zone-${zone}`);
+  const items = zone === 'cause' ? causeItems : effectItems;
+  el.innerHTML = '';
+  if (items.length === 0) {
+    el.innerHTML = `<div class="drop-zone-hint">Suelta aquí las ${zone === 'cause' ? 'causas' : 'consecuencias'}</div>`;
+  } else {
+    items.forEach(item => el.appendChild(createCard(item)));
+  }
+}
+
+function allowDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('over');
+}
+document.querySelectorAll('.drop-zone, .bank-cards').forEach(el => {
+  el.addEventListener('dragleave', () => el.classList.remove('over'));
+});
+
+function getItem(id) {
+  return problems[currentProb].items.find(i => i.id == id);
+}
+
+function removeFromAll(id) {
+  bankItems = bankItems.filter(i => i.id != id);
+  causeItems = causeItems.filter(i => i.id != id);
+  effectItems = effectItems.filter(i => i.id != id);
+}
+
+function dropToZone(e, zone) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('over');
+  if (!dragged) return;
+  const item = getItem(dragged);
+  if (!item) return;
+  removeFromAll(dragged);
+  if (zone === 'cause') causeItems.push(item);
+  else effectItems.push(item);
+  dragged = null;
+  checkedState = {};
+  renderAll();
+}
+
+function dropToBank(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('over');
+  if (!dragged) return;
+  const item = getItem(dragged);
+  if (!item) return;
+  removeFromAll(dragged);
+  bankItems.push(item);
+  dragged = null;
+  checkedState = {};
+  renderAll();
+}
+
+function checkAnswers() {
+  if (causeItems.length === 0 && effectItems.length === 0) return;
+  checkedState = {};
+  let correct = 0, wrong = 0;
+  const insights = [];
+
+  causeItems.forEach(item => {
+    const ok = item.type === 'cause';
+    checkedState[item.id] = ok ? 'correct' : 'wrong';
+    if (ok) correct++; else wrong++;
+    insights.push({ text: item.text, correct: ok, placed: 'causa', actual: item.type });
+  });
+  effectItems.forEach(item => {
+    const ok = item.type === 'effect';
+    checkedState[item.id] = ok ? 'correct' : 'wrong';
+    if (ok) correct++; else wrong++;
+    insights.push({ text: item.text, correct: ok, placed: 'efecto', actual: item.type });
+  });
+
+  const total = correct + wrong;
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  document.getElementById('sc-correct').textContent = correct;
+  document.getElementById('sc-wrong').textContent = wrong;
+  document.getElementById('sc-pct').textContent = pct + '%';
+
+  renderAll();
+
+  const panel = document.getElementById('result-panel');
+  const list = document.getElementById('insight-list');
+  list.innerHTML = insights.map(ins => `
+    <div class="insight-item ${ins.correct ? 'correct' : 'wrong'}">
+      <span class="insight-chain">${ins.correct ? '✓' : '✗'}</span>
+      <span><strong>${ins.text}</strong> — clasificaste como <em>${ins.placed}</em>${!ins.correct ? `; es una <strong>${ins.actual === 'cause' ? 'causa' : 'consecuencia'}</strong>` : ''}</span>
+    </div>
+  `).join('');
+  document.getElementById('reflect-q').textContent = problems[currentProb].reflectQ;
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth' });
+}
+
+function resetBoard() {
+  loadProblem(currentProb);
+}
+
+function nextProblem() {
+  loadProblem((currentProb + 1) % problems.length);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+loadProblem(0);
+
+function generatePDF() {
+  const name = document.getElementById('student-name').value.trim();
+  const group = document.getElementById('student-group').value.trim();
+  if (!name) { alert('Por favor escribe tu nombre.'); return; }
+  const p = problems[currentProb];
+  const total = causeItems.length + effectItems.length;
+  if (total === 0) { alert('Clasifica al menos algunas tarjetas antes de generar la constancia.'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const W=210, M=18;
+  let y=0;
+
+  doc.setFillColor(17,24,39);
+  doc.rect(0,0,W,38,'F');
+  doc.setFillColor(5,150,105);
+  doc.rect(0,34,W,4,'F');
+  doc.setTextColor(249,250,251);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18);
+  doc.text('OA4 · Diagrama Causa-Efecto', M, 16);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(10);
+  doc.setTextColor(156,163,175);
+  doc.text('Objeto de aprendizaje · Solución de problemas', M, 25);
+  doc.text('Constancia de participación', M, 31);
+
+  y=50;
+  doc.setFillColor(243,244,246);
+  doc.roundedRect(M,y,W-M*2,28,3,3,'F');
+  doc.setTextColor(17,24,39);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.text('Estudiante:', M+6, y+9);
+  doc.setFont('helvetica','normal');
+  doc.text(name, M+32, y+9);
+  doc.setFont('helvetica','bold');
+  doc.text('Grupo:', M+6, y+18);
+  doc.setFont('helvetica','normal');
+  doc.text(group||'—', M+22, y+18);
+  doc.setFont('helvetica','bold');
+  doc.text('Fecha:', W/2+4, y+9);
+  doc.setFont('helvetica','normal');
+  doc.text(new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}), W/2+18, y+9);
+  const code='OA4-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).substr(2,4).toUpperCase();
+  doc.setFont('helvetica','bold');
+  doc.text('Código:', W/2+4, y+18);
+  doc.setFont('courier','bold');
+  doc.setTextColor(5,150,105);
+  doc.text(code, W/2+20, y+18);
+
+  y+=36;
+
+  // Score summary
+  const correct = parseInt(document.getElementById('sc-correct').textContent)||0;
+  const wrong = parseInt(document.getElementById('sc-wrong').textContent)||0;
+  const pct = document.getElementById('sc-pct').textContent||'0%';
+  doc.setFillColor(209,250,229);
+  doc.roundedRect(M,y,W-M*2,20,3,3,'F');
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.setTextColor(4,120,87);
+  doc.text('Resultado: '+pct+' de precisión', M+6, y+8);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(10);
+  doc.setTextColor(55,65,81);
+  doc.text('Correctas: '+correct+'   Incorrectas: '+wrong+'   Total clasificadas: '+total, M+6, y+15);
+  y+=26;
+
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(12);
+  doc.setTextColor(17,24,39);
+  doc.text('Problema: '+p.title, M, y);
+  y+=6;
+  doc.setFillColor(5,150,105);
+  doc.rect(M,y,30,0.5,'F');
+  y+=7;
+  doc.setFont('helvetica','italic');
+  doc.setFontSize(10);
+  doc.setTextColor(75,85,99);
+  const probLines = doc.splitTextToSize(p.text, W-M*2);
+  doc.text(probLines, M, y);
+  y+=probLines.length*5+10;
+
+  // Causas
+  if (causeItems.length > 0) {
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(11);
+    doc.setTextColor(220,38,38);
+    doc.text('Causas identificadas ('+causeItems.length+')', M, y);
+    y+=7;
+    causeItems.forEach(item => {
+      if (y>255) { doc.addPage(); y=20; }
+      const ok = item.type==='cause';
+      doc.setFillColor(ok?239:254, ok?246:226, ok?235:226);
+      const lines = doc.splitTextToSize(item.text, W-M*2-12);
+      const bh = lines.length*5+10;
+      doc.roundedRect(M,y,W-M*2,bh,2,2,'F');
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(10);
+      doc.setTextColor(ok?5:220, ok?150:38, ok?105:38);
+      doc.text((ok?'✓ ':' ✗ ')+item.text, M+5, y+bh/2+1.5);
+      y+=bh+3;
+    });
+    y+=4;
+  }
+
+  // Efectos
+  if (effectItems.length > 0) {
+    if (y>240) { doc.addPage(); y=20; }
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(11);
+    doc.setTextColor(124,58,237);
+    doc.text('Efectos identificados ('+effectItems.length+')', M, y);
+    y+=7;
+    effectItems.forEach(item => {
+      if (y>255) { doc.addPage(); y=20; }
+      const ok = item.type==='effect';
+      doc.setFillColor(ok?237:254, ok?233:226, ok?254:226);
+      const lines = doc.splitTextToSize(item.text, W-M*2-12);
+      const bh = lines.length*5+10;
+      doc.roundedRect(M,y,W-M*2,bh,2,2,'F');
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(10);
+      doc.setTextColor(ok?124:220, ok?58:38, ok?237:38);
+      doc.text((ok?'✓ ':' ✗ ')+item.text, M+5, y+bh/2+1.5);
+      y+=bh+3;
+    });
+  }
+
+  // Reflection
+  const refText = document.querySelector('#result-panel textarea')?.value||'';
+  if (refText.trim()) {
+    if (y>240) { doc.addPage(); y=20; }
+    y+=6;
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(11);
+    doc.setTextColor(17,24,39);
+    doc.text('Reflexión', M, y);
+    y+=7;
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(10);
+    doc.setTextColor(75,85,99);
+    const rLines = doc.splitTextToSize(refText, W-M*2);
+    doc.text(rLines, M, y);
+    y+=rLines.length*5;
+  }
+
+  const footY=Math.max(y+10,268);
+  doc.setFillColor(17,24,39);
+  doc.rect(0,footY,W,22,'F');
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.setTextColor(156,163,175);
+  doc.text('Constancia de participación · Código: '+code, W/2, footY+8, {align:'center'});
+  doc.text('Generado el '+new Date().toLocaleString('es-MX'), W/2, footY+15, {align:'center'});
+
+  doc.save('constancia_OA4_'+name.replace(/\s+/g,'_')+'.pdf');
+}
+</script>
+</body>
+</html>

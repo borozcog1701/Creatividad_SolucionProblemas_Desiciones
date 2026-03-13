@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OA5 · Design Thinking</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Libre+Baskerville:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0ece4;
+    --ink: #1c1917;
+    --warm-white: #faf8f4;
+    --border: rgba(28,25,23,0.1);
+    --muted: #78716c;
+    --phases: #c2410c, #0369a1, #6d28d9, #047857, #b45309;
+    --c0: #c2410c; --c0l: #fff7ed; --c0m: #fed7aa;
+    --c1: #0369a1; --c1l: #e0f2fe; --c1m: #bae6fd;
+    --c2: #6d28d9; --c2l: #ede9fe; --c2m: #ddd6fe;
+    --c3: #047857; --c3l: #d1fae5; --c3m: #a7f3d0;
+    --c4: #b45309; --c4l: #fffbeb; --c4m: #fde68a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+  }
+  header { text-align: center; margin-bottom: 2.5rem; max-width: 680px; }
+  .badge {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--c3);
+    background: var(--c3l);
+    padding: 4px 14px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-bottom: 1rem;
+  }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 600; margin-bottom: 0.5rem; }
+  .subtitle { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  /* Stepper nav */
+  .stepper {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 720px;
+    margin-bottom: 2.5rem;
+    gap: 0;
+  }
+  .step-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    cursor: pointer;
+  }
+  .step-item::after {
+    content: '';
+    position: absolute;
+    top: 19px;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    z-index: 0;
+  }
+  .step-item:last-child::after { display: none; }
+
+  .step-circle {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    position: relative;
+    z-index: 1;
+    border: 2px solid var(--border);
+    background: var(--warm-white);
+    transition: all 0.3s;
+    font-weight: 500;
+  }
+  .step-label {
+    font-size: 10px;
+    text-align: center;
+    color: var(--muted);
+    margin-top: 6px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    max-width: 70px;
+  }
+  .step-item.active .step-circle {
+    color: #fff;
+    border-color: transparent;
+    transform: scale(1.1);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  }
+  .step-item.done .step-circle { color: #fff; border-color: transparent; }
+  .step-item.active .step-label, .step-item.done .step-label { color: var(--ink); }
+
+  /* Phase colors per step */
+  .step-item[data-p="0"].active .step-circle, .step-item[data-p="0"].done .step-circle { background: var(--c0); }
+  .step-item[data-p="1"].active .step-circle, .step-item[data-p="1"].done .step-circle { background: var(--c1); }
+  .step-item[data-p="2"].active .step-circle, .step-item[data-p="2"].done .step-circle { background: var(--c2); }
+  .step-item[data-p="3"].active .step-circle, .step-item[data-p="3"].done .step-circle { background: var(--c3); }
+  .step-item[data-p="4"].active .step-circle, .step-item[data-p="4"].done .step-circle { background: var(--c4); }
+
+  /* Phase card */
+  .phase-card {
+    width: 100%;
+    max-width: 720px;
+    background: var(--warm-white);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    animation: slideUp 0.4s ease;
+  }
+  @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+
+  .phase-header {
+    padding: 1.5rem 1.75rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .phase-icon {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+  .phase-meta { flex: 1; }
+  .phase-num { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 500; margin-bottom: 4px; }
+  .phase-name { font-size: 1.4rem; font-weight: 600; margin-bottom: 4px; }
+  .phase-tagline { font-size: 13px; color: var(--muted); }
+
+  .phase-body { padding: 1.75rem; }
+  .challenge-box {
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-family: 'Libre Baskerville', serif;
+    font-size: 15px;
+    line-height: 1.7;
+    font-style: italic;
+  }
+  .phase-instructions {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 1.25rem;
+  }
+
+  /* Tools por fase */
+  .tools-grid {
+    display: grid;
+    gap: 0.875rem;
+    margin-bottom: 1.5rem;
+  }
+  .tool-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.125rem;
+  }
+  .tool-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .tool-prompt {
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.6;
+    margin-bottom: 0.625rem;
+  }
+  textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--warm-white);
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.6;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { outline: none; border-color: currentColor; }
+  .word-count { font-size: 11px; color: var(--muted); text-align: right; margin-top: 3px; }
+
+  /* Ideas grid (fase ideación) */
+  .idea-input-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .idea-input-row input {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    background: var(--warm-white);
+    color: var(--ink);
+    transition: border-color 0.2s;
+  }
+  .idea-input-row input:focus { outline: none; }
+  .ideas-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-height: 60px;
+    padding: 0.75rem;
+    background: var(--bg);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    margin-top: 0.5rem;
+  }
+  .idea-chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .idea-chip.selected { font-weight: 600; }
+  .idea-chip .rm { margin-left: 6px; opacity: 0.4; font-size: 10px; }
+  .idea-chip:hover .rm { opacity: 1; }
+
+  /* Prototype builder (fase 4) */
+  .proto-element {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.875rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 0.625rem;
+  }
+  .proto-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+    color: #fff;
+  }
+
+  /* Navigation */
+  .phase-footer {
+    padding: 1.25rem 1.75rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .progress-bar {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    min-width: 80px;
+  }
+  .progress-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: var(--warm-white);
+    color: var(--ink);
+    transition: all 0.2s;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { color: #fff; border-color: transparent; }
+  .btn:disabled { opacity: 0.4; pointer-events: none; }
+
+  /* Summary */
+  .summary-panel {
+    width: 100%;
+    max-width: 720px;
+    display: none;
+    margin-top: 0;
+  }
+  .summary-panel.visible { display: block; }
+  .summary-card {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .summary-header {
+    padding: 1.5rem;
+    text-align: center;
+    background: linear-gradient(135deg, #c2410c10, #047857 10%);
+    background: var(--ink);
+    color: #fff;
+  }
+  .summary-header h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 4px; }
+  .summary-header p { font-size: 13px; opacity: 0.6; }
+  .summary-phases { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+  .summary-phase {
+    border-left: 3px solid;
+    padding-left: 1rem;
+  }
+  .summary-phase-name { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+  .summary-phase-content { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  .celebrate {
+    text-align: center;
+    padding: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .celebrate-emoji { font-size: 2.5rem; display: block; margin-bottom: 0.75rem; }
+  .celebrate h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem; }
+  .celebrate p { font-size: 13px; color: var(--muted); margin-bottom: 1rem; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="badge">OA5 · Solución de problemas</div>
+  <h1>Design Thinking</h1>
+  <p class="subtitle">Recorre las 5 fases del proceso de diseño centrado en el ser humano. Cada fase tiene sus propias herramientas y productos.</p>
+</header>
+
+<div class="stepper" id="stepper"></div>
+<div id="phase-container"></div>
+<div class="summary-panel" id="summary-panel"></div>
+
+<script>
+const phases = [
+  {
+    num:'01', name:'Empatizar', icon:'👁️', tagline:'Comprender al usuario o persona afectada',
+    color:'var(--c0)', light:'var(--c0l)', mid:'var(--c0m)', emoji:'🟠',
+    challenge:'Un grupo de estudiantes de secundaria no utiliza la biblioteca escolar, a pesar de que tiene libros y espacio disponible.',
+    instructions:'Antes de resolver un problema, necesitas entender a las personas involucradas. En esta fase, desarrollarás empatía con los distintos actores de la situación.',
+    tools:[
+      { label:'Observación', prompt:'¿Qué conductas observarías en los estudiantes durante el recreo o tiempo libre? Sé específico.', key:'obs', ph:'Ej: Los estudiantes se quedan en los pasillos conversando, revisan su teléfono...' },
+      { label:'Entrevista imaginaria', prompt:'Imagina que entrevistas a un estudiante que nunca va a la biblioteca. ¿Qué te diría?', key:'entrev', ph:'Ej: "La biblioteca cierra a la misma hora que terminan mis clases y no tengo tiempo..."' },
+      { label:'Punto de vista', prompt:'Escribe un enunciado de empatía: [Usuario] necesita [necesidad] porque [perspectiva]', key:'pov', ph:'Ej: "Un estudiante de 2do de secundaria necesita un espacio tranquilo porque su casa es muy ruidosa..."' },
+    ]
+  },
+  {
+    num:'02', name:'Definir', icon:'🎯', tagline:'Enmarcar el problema de forma precisa',
+    color:'var(--c1)', light:'var(--c1l)', mid:'var(--c1m)', emoji:'🔵',
+    challenge:'A partir de tu empatía, ¿cuál es realmente el problema que vale la pena resolver?',
+    instructions:'Ahora transformas tus observaciones en una declaración de problema clara. El problema bien definido es la mitad de la solución.',
+    tools:[
+      { label:'¿Cómo podríamos...?', prompt:'Formula 2 preguntas "¿Cómo podríamos...?" que encuadren el reto de forma inspiradora.', key:'hmw', ph:'Ej: "¿Cómo podríamos hacer que la biblioteca sea el lugar más interesante de la escuela?" ...' },
+      { label:'Mapa de actores', prompt:'¿Quiénes son los actores involucrados y qué papel juegan? (usuarios, decisores, afectados)', key:'actores', ph:'Ej: Estudiantes (usuarios), bibliotecaria (facilitadora), directivos (decisores de horarios)...' },
+      { label:'Declaración del problema', prompt:'Escribe UNA sola oración que defina el reto central con claridad.', key:'decl', ph:'Ej: "Los estudiantes no usan la biblioteca porque perciben que no tiene nada relevante para su vida."' },
+    ]
+  },
+  {
+    num:'03', name:'Idear', icon:'💡', tagline:'Generar múltiples posibles soluciones',
+    color:'var(--c2)', light:'var(--c2l)', mid:'var(--c2m)', emoji:'🟣',
+    challenge:'Sin juzgar todavía, genera ideas creativas. La cantidad importa en esta fase.',
+    instructions:'Aquí la regla es: ninguna idea es mala. Escribe ideas locas, serias, imposibles o simples. Luego seleccionarás.',
+    isIdeation: true,
+    tools:[
+      { label:'Ideas rápidas', prompt:'Agrega al menos 5 ideas distintas. Incluye al menos una "loca" o inesperada.', key:'ideas' },
+      { label:'¿Y si...?', prompt:'Completa: "¿Y si la biblioteca...?" con 2 escenarios imposibles pero inspiradores.', key:'ysi', ph:'Ej: "¿Y si la biblioteca cerrara a medianoche y tuviera snacks?" / "¿Y si los libros vinieran al salón?"' },
+    ]
+  },
+  {
+    num:'04', name:'Prototipar', icon:'🔧', tagline:'Construir una solución para probar',
+    color:'var(--c3)', light:'var(--c3l)', mid:'var(--c3m)', emoji:'🟢',
+    challenge:'Elige tu mejor idea y diseña un prototipo mínimo que puedas describir o esbozar.',
+    instructions:'Un prototipo no tiene que ser perfecto. Solo necesita ser suficiente para aprender. Describe los componentes principales de tu solución.',
+    isProto: true,
+    tools:[
+      { label:'Solución elegida', prompt:'¿Qué idea desarrollarás? ¿Por qué la elegiste sobre las demás?', key:'sol', ph:'Ej: "Elijo el club de lectura de géneros populares porque conecta con los intereses reales..."' },
+    ]
+  },
+  {
+    num:'05', name:'Evaluar', icon:'🧪', tagline:'Probar, aprender y mejorar',
+    color:'var(--c4)', light:'var(--c4l)', mid:'var(--c4m)', emoji:'🟡',
+    challenge:'¿Cómo sabrías si tu solución funcionó? ¿Qué aprenderías del proceso?',
+    instructions:'En Design Thinking, evaluar no significa juzgar el resultado. Significa aprender para mejorar.',
+    tools:[
+      { label:'Criterios de éxito', prompt:'¿Qué señales concretas te indicarían que tu solución está funcionando?', key:'criterios', ph:'Ej: "Que el 30% más de estudiantes visiten la biblioteca / que los libros tengan lista de espera..."' },
+      { label:'Hipótesis de aprendizaje', prompt:'¿Qué suposición clave de tu prototipo podrías estar equivocado? ¿Cómo lo verificarías?', key:'hip', ph:'Ej: "Supongo que los estudiantes quieren leer ciencia ficción. Lo verificaría con una encuesta rápida."' },
+      { label:'Reflexión final', prompt:'¿Qué aprendiste sobre el proceso de Design Thinking? ¿Qué harías diferente en un próximo ciclo?', key:'reflex', ph:'Escribre tu aprendizaje más importante de este ejercicio...' },
+    ]
+  }
+];
+
+let currentPhase = 0;
+let responses = {};
+let ideas = [];
+let protoElements = [];
+
+function initResponses() {
+  phases.forEach((p, pi) => {
+    responses[pi] = responses[pi] || {};
+  });
+}
+
+function buildStepper() {
+  const st = document.getElementById('stepper');
+  st.innerHTML = '';
+  phases.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'step-item' + (i === currentPhase ? ' active' : '') + (i < currentPhase ? ' done' : '');
+    div.dataset.p = i;
+    div.innerHTML = `
+      <div class="step-circle">${i < currentPhase ? '✓' : p.icon}</div>
+      <div class="step-label">${p.name}</div>
+    `;
+    div.onclick = () => { if (i <= currentPhase) goTo(i); };
+    st.appendChild(div);
+  });
+}
+
+function goTo(idx) {
+  currentPhase = idx;
+  document.getElementById('summary-panel').classList.remove('visible');
+  buildStepper();
+  renderPhase();
+}
+
+function renderPhase() {
+  const p = phases[currentPhase];
+  const container = document.getElementById('phase-container');
+
+  let toolsHtml = '';
+  if (p.isIdeation) {
+    toolsHtml = `
+      <div class="tool-item">
+        <div class="tool-label" style="color:${p.color}">${p.tools[0].label}</div>
+        <div class="tool-prompt">${p.tools[0].prompt}</div>
+        <div class="idea-input-row">
+          <input type="text" id="idea-input" placeholder="Escribe una idea y presiona Agregar..." style="border-color:${p.color}20">
+          <button class="btn btn-primary" style="background:${p.color}" onclick="addIdea()">+ Agregar</button>
+        </div>
+        <div class="ideas-cloud" id="ideas-cloud">
+          ${ideas.map((idea, i) => `
+            <span class="idea-chip ${idea.selected ? 'selected' : ''}" 
+              style="background:${idea.selected ? p.color : p.light};color:${idea.selected ? '#fff' : p.color}"
+              onclick="toggleIdea(${i})">
+              ${idea.text}<span class="rm" onclick="event.stopPropagation();removeIdea(${i})">✕</span>
+            </span>
+          `).join('')}
+          ${ideas.length === 0 ? '<span style="font-size:12px;color:var(--muted);padding:0.25rem">Tus ideas aparecerán aquí...</span>' : ''}
+        </div>
+      </div>
+      <div class="tool-item">
+        <div class="tool-label" style="color:${p.color}">${p.tools[1].label}</div>
+        <div class="tool-prompt">${p.tools[1].prompt}</div>
+        <textarea placeholder="${p.tools[1].ph}" id="ta-ysi" style="border-color:${p.color}20" onchange="saveResp('ysi',this.value)">${responses[currentPhase]['ysi']||''}</textarea>
+      </div>
+    `;
+  } else if (p.isProto) {
+    toolsHtml = `
+      <div class="tool-item">
+        <div class="tool-label" style="color:${p.color}">${p.tools[0].label}</div>
+        <div class="tool-prompt">${p.tools[0].prompt}</div>
+        <textarea placeholder="${p.tools[0].ph}" id="ta-sol" onchange="saveResp('sol',this.value)">${responses[currentPhase]['sol']||''}</textarea>
+      </div>
+      <div class="tool-item">
+        <div class="tool-label" style="color:${p.color}">Componentes del prototipo</div>
+        <div class="tool-prompt">Define los 3 elementos clave de tu solución.</div>
+        ${[0,1,2].map(i => `
+          <div class="proto-element">
+            <div class="proto-num" style="background:${p.color}">${i+1}</div>
+            <textarea placeholder="Componente ${i+1}: ¿qué es, cómo funciona, quién lo usa?" 
+              style="min-height:60px;border-color:${p.color}20"
+              onchange="saveProto(${i},this.value)">${(protoElements[i]||'')}</textarea>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    toolsHtml = p.tools.map(t => `
+      <div class="tool-item">
+        <div class="tool-label" style="color:${p.color}">${t.label}</div>
+        <div class="tool-prompt">${t.prompt}</div>
+        <textarea placeholder="${t.ph}" id="ta-${t.key}" 
+          onchange="saveResp('${t.key}',this.value)"
+          oninput="updateWC(this,'wc-${t.key}')"
+          >${responses[currentPhase][t.key]||''}</textarea>
+        <div class="word-count" id="wc-${t.key}">${countWords(responses[currentPhase][t.key]||'')} palabras</div>
+      </div>
+    `).join('');
+  }
+
+  const isLast = currentPhase === phases.length - 1;
+  const pct = Math.round(((currentPhase) / phases.length) * 100);
+
+  container.innerHTML = `
+    <div class="phase-card">
+      <div class="phase-header">
+        <div class="phase-icon" style="background:${p.light}">${p.icon}</div>
+        <div class="phase-meta">
+          <div class="phase-num" style="color:${p.color}">Fase ${p.num}</div>
+          <div class="phase-name">${p.name}</div>
+          <div class="phase-tagline">${p.tagline}</div>
+        </div>
+      </div>
+      <div class="phase-body">
+        <div class="challenge-box" style="background:${p.light};color:${p.color}">${p.challenge}</div>
+        <p class="phase-instructions">${p.instructions}</p>
+        <div class="tools-grid">${toolsHtml}</div>
+      </div>
+      <div class="phase-footer">
+        <button class="btn" onclick="prevPhase()" ${currentPhase===0?'disabled':''}>← Anterior</button>
+        <div style="flex:1;padding:0 1rem">
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%;background:${p.color}"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="background:${p.color}" onclick="${isLast ? 'showSummary()' : 'nextPhase()'}">
+          ${isLast ? '🎉 Ver mi proceso' : 'Siguiente fase →'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  // Reattach idea input listener
+  const ii = document.getElementById('idea-input');
+  if (ii) {
+    ii.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addIdea(); } });
+  }
+}
+
+function countWords(txt) {
+  return txt.trim() ? txt.trim().split(/\s+/).length : 0;
+}
+function updateWC(ta, id) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = countWords(ta.value) + ' palabras';
+}
+function saveResp(key, val) {
+  responses[currentPhase][key] = val;
+}
+function saveProto(i, val) {
+  protoElements[i] = val;
+}
+
+function addIdea() {
+  const input = document.getElementById('idea-input');
+  if (!input || !input.value.trim()) return;
+  ideas.push({ text: input.value.trim(), selected: false });
+  input.value = '';
+  renderPhase();
+  setTimeout(() => {
+    const inp = document.getElementById('idea-input');
+    if (inp) inp.focus();
+  }, 50);
+}
+
+function removeIdea(i) {
+  ideas.splice(i, 1);
+  renderPhase();
+}
+
+function toggleIdea(i) {
+  ideas[i].selected = !ideas[i].selected;
+  const cloud = document.getElementById('ideas-cloud');
+  if (cloud) {
+    const chips = cloud.querySelectorAll('.idea-chip');
+    const p = phases[currentPhase];
+    chips[i].style.background = ideas[i].selected ? p.color : p.light;
+    chips[i].style.color = ideas[i].selected ? '#fff' : p.color;
+    chips[i].classList.toggle('selected', ideas[i].selected);
+  }
+}
+
+function prevPhase() { if (currentPhase > 0) goTo(currentPhase - 1); }
+function nextPhase() { if (currentPhase < phases.length - 1) goTo(currentPhase + 1); }
+
+function showSummary() {
+  const panel = document.getElementById('summary-panel');
+  const colors = ['var(--c0)','var(--c1)','var(--c2)','var(--c3)','var(--c4)'];
+
+  const phasesSummary = phases.map((p, i) => {
+    let content = '';
+    if (p.isIdeation) {
+      const sel = ideas.filter(id => id.selected).map(id => id.text);
+      content = sel.length > 0 ? `Ideas favoritas: ${sel.join(' · ')}` : `Total de ideas generadas: ${ideas.length}`;
+    } else if (p.isProto) {
+      content = responses[i]['sol'] ? responses[i]['sol'].slice(0, 120) + '…' : 'Prototipo definido';
+    } else {
+      const first = p.tools[0];
+      content = (responses[i][first.key] || '').slice(0, 120) || '(Sin respuesta guardada)';
+      if (content.length === 120) content += '…';
+    }
+    return `
+      <div class="summary-phase" style="border-color:${colors[i]}">
+        <div class="summary-phase-name" style="color:${colors[i]}">${p.icon} ${p.name}</div>
+        <div class="summary-phase-content">${content}</div>
+      </div>
+    `;
+  }).join('');
+
+  panel.innerHTML = `
+    <div class="summary-card">
+      <div class="summary-header">
+        <h2>Tu proceso de Design Thinking</h2>
+        <p>Has completado las 5 fases · ${new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}</p>
+      </div>
+      <div class="summary-phases">${phasesSummary}</div>
+      <div class="celebrate">
+        <span class="celebrate-emoji">🎯</span>
+        <h3>¡Proceso completo!</h3>
+        <p>Pasaste de observar a prototipar. Este es exactamente el ciclo que usan los equipos de innovación en el mundo real.</p>
+        <div style="margin:1rem 0;padding:1.25rem;background:var(--c3l);border-radius:12px;text-align:left;">
+          <div style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--c3);margin-bottom:0.75rem;font-weight:500;">📄 Generar constancia de actividad</div>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <input type="text" id="student-name" placeholder="Tu nombre completo" style="flex:1;min-width:180px;padding:9px 12px;background:#fff;border:1px solid rgba(4,120,87,0.25);border-radius:8px;font-family:'Outfit',sans-serif;font-size:14px;color:var(--ink);">
+            <input type="text" id="student-group" placeholder="Grupo / Grado" style="width:130px;padding:9px 12px;background:#fff;border:1px solid rgba(4,120,87,0.25);border-radius:8px;font-family:'Outfit',sans-serif;font-size:14px;color:var(--ink);">
+          </div>
+          <button class="btn btn-primary" style="background:var(--c3);width:100%;justify-content:center;" onclick="generatePDF()">↓ Descargar constancia PDF</button>
+        </div>
+        <button class="btn btn-primary" style="background:var(--c3)" onclick="restart()">↺ Intentar con otro problema</button>
+      </div>
+    </div>
+  `;
+
+  panel.classList.add('visible');
+  panel.scrollIntoView({ behavior: 'smooth' });
+}
+
+function restart() {
+  responses = {};
+  ideas = [];
+  protoElements = [];
+  initResponses();
+  goTo(0);
+  document.getElementById('summary-panel').classList.remove('visible');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+initResponses();
+buildStepper();
+renderPhase();
+
+function generatePDF() {
+  const name = document.getElementById('student-name').value.trim();
+  const group = document.getElementById('student-group').value.trim();
+  if (!name) { alert('Por favor escribe tu nombre.'); return; }
+
+  const hasContent = phases.some((p,i) => {
+    if (p.isIdeation) return ideas.length > 0;
+    if (p.isProto) return protoElements.some(e=>e&&e.trim());
+    return p.tools.some(t => (responses[i]?.[t.key]||'').trim().length > 5);
+  });
+  if (!hasContent) { alert('Completa al menos algunas fases antes de generar la constancia.'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const W=210, M=18;
+  let y=0;
+
+  const phaseColors = [
+    [194,65,12],[3,105,161],[109,40,217],[4,120,87],[180,83,9]
+  ];
+
+  doc.setFillColor(28,25,23);
+  doc.rect(0,0,W,38,'F');
+  // Color bar with 5 segments
+  const segW = W/5;
+  phaseColors.forEach(([r,g,b],i) => {
+    doc.setFillColor(r,g,b);
+    doc.rect(i*segW, 34, segW, 4, 'F');
+  });
+  doc.setTextColor(250,248,244);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18);
+  doc.text('OA5 · Design Thinking', M, 16);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(10);
+  doc.setTextColor(180,170,155);
+  doc.text('Objeto de aprendizaje · Solución de problemas', M, 25);
+  doc.text('Constancia de participación', M, 31);
+
+  y=50;
+  doc.setFillColor(240,236,228);
+  doc.roundedRect(M,y,W-M*2,28,3,3,'F');
+  doc.setTextColor(28,25,23);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.text('Estudiante:', M+6, y+9);
+  doc.setFont('helvetica','normal');
+  doc.text(name, M+32, y+9);
+  doc.setFont('helvetica','bold');
+  doc.text('Grupo:', M+6, y+18);
+  doc.setFont('helvetica','normal');
+  doc.text(group||'—', M+22, y+18);
+  doc.setFont('helvetica','bold');
+  doc.text('Fecha:', W/2+4, y+9);
+  doc.setFont('helvetica','normal');
+  doc.text(new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}), W/2+18, y+9);
+  const code='OA5-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).substr(2,4).toUpperCase();
+  doc.setFont('helvetica','bold');
+  doc.text('Código:', W/2+4, y+18);
+  doc.setFont('courier','bold');
+  doc.setTextColor(4,120,87);
+  doc.text(code, W/2+20, y+18);
+
+  y+=36;
+
+  const phaseNames = ['Empatizar','Definir','Idear','Prototipar','Evaluar'];
+  const phaseIcons = ['👁','🎯','💡','🔧','🧪'];
+
+  phases.forEach((p, pi) => {
+    if (y > 255) { doc.addPage(); y=20; }
+    const [r,g,b] = phaseColors[pi];
+
+    // Phase header
+    doc.setFillColor(r,g,b);
+    doc.roundedRect(M,y,W-M*2,10,2,2,'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(10);
+    doc.setTextColor(255,255,255);
+    doc.text('Fase '+p.num+' · '+p.name, M+5, y+7);
+    y+=14;
+
+    let hasPhaseContent = false;
+
+    if (p.isIdeation) {
+      if (ideas.length > 0) {
+        hasPhaseContent = true;
+        doc.setFillColor(245,243,255);
+        const ideaText = ideas.map(i=>i.text).join(' · ');
+        const iLines = doc.splitTextToSize(ideaText, W-M*2-8);
+        const bh = iLines.length*5+10;
+        doc.roundedRect(M,y,W-M*2,bh,2,2,'F');
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(9);
+        doc.setTextColor(r,g,b);
+        doc.text('Ideas generadas ('+ideas.length+')', M+5, y+7);
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(10);
+        doc.setTextColor(55,48,163);
+        doc.text(iLines, M+5, y+13);
+        y+=bh+4;
+
+        const sel = ideas.filter(i=>i.selected);
+        if (sel.length>0) {
+          doc.setFont('helvetica','italic');
+          doc.setFontSize(10);
+          doc.setTextColor(r,g,b);
+          doc.text('Favoritas: '+sel.map(i=>i.text).join(', '), M, y);
+          y+=7;
+        }
+      }
+      const ysiText = (responses[pi]?.['ysi']||'').trim();
+      if (ysiText) {
+        hasPhaseContent = true;
+        const ysiLines = doc.splitTextToSize(ysiText, W-M*2-8);
+        doc.setFillColor(245,243,255);
+        const bh2 = ysiLines.length*5+12;
+        doc.roundedRect(M,y,W-M*2,bh2,2,2,'F');
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(9);
+        doc.setTextColor(r,g,b);
+        doc.text('¿Y si...?', M+5, y+8);
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(10);
+        doc.setTextColor(28,25,23);
+        doc.text(ysiLines, M+5, y+14);
+        y+=bh2+4;
+      }
+    } else if (p.isProto) {
+      const sol = (responses[pi]?.['sol']||'').trim();
+      if (sol) {
+        hasPhaseContent = true;
+        const solLines = doc.splitTextToSize(sol, W-M*2-8);
+        doc.setFillColor(209,250,229);
+        const bh = solLines.length*5+12;
+        doc.roundedRect(M,y,W-M*2,bh,2,2,'F');
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(9);
+        doc.setTextColor(r,g,b);
+        doc.text('Solución elegida', M+5, y+8);
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(10);
+        doc.setTextColor(28,25,23);
+        doc.text(solLines, M+5, y+14);
+        y+=bh+4;
+      }
+      protoElements.forEach((el,ei) => {
+        if (!el||!el.trim()) return;
+        hasPhaseContent = true;
+        if (y>255){doc.addPage();y=20;}
+        const eLines = doc.splitTextToSize(el.trim(), W-M*2-8);
+        doc.setFillColor(240,253,244);
+        const bh=eLines.length*5+12;
+        doc.roundedRect(M,y,W-M*2,bh,2,2,'F');
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(9);
+        doc.setTextColor(r,g,b);
+        doc.text('Componente '+(ei+1), M+5, y+8);
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(10);
+        doc.setTextColor(28,25,23);
+        doc.text(eLines, M+5, y+14);
+        y+=bh+4;
+      });
+    } else {
+      p.tools.forEach(t => {
+        const txt = (responses[pi]?.[t.key]||'').trim();
+        if (!txt) return;
+        hasPhaseContent = true;
+        if (y>255){doc.addPage();y=20;}
+        const lines = doc.splitTextToSize(txt, W-M*2-8);
+        const bh = lines.length*5+12;
+        doc.setFillColor(250,248,244);
+        doc.roundedRect(M,y,W-M*2,bh,2,2,'F');
+        doc.setFillColor(r,g,b);
+        doc.rect(M,y,2,bh,'F');
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(9);
+        doc.setTextColor(r,g,b);
+        doc.text(t.label, M+5, y+8);
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(10);
+        doc.setTextColor(28,25,23);
+        doc.text(lines, M+5, y+14);
+        y+=bh+4;
+      });
+    }
+
+    if (!hasPhaseContent) {
+      doc.setFont('helvetica','italic');
+      doc.setFontSize(10);
+      doc.setTextColor(180,170,155);
+      doc.text('(Fase no completada)', M, y);
+      y+=8;
+    }
+    y+=4;
+  });
+
+  const footY=Math.max(y+10,268);
+  doc.setFillColor(28,25,23);
+  doc.rect(0,footY,W,22,'F');
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.setTextColor(150,140,125);
+  doc.text('Constancia de participación · Código: '+code, W/2, footY+8, {align:'center'});
+  doc.text('Generado el '+new Date().toLocaleString('es-MX'), W/2, footY+15, {align:'center'});
+
+  doc.save('constancia_OA5_'+name.replace(/\s+/g,'_')+'.pdf');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OA2 · Árbol de Consecuencias</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: rgba(255,255,255,0.08);
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #d29922;
+    --blue: #58a6ff;
+    --purple: #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header { text-align: center; margin-bottom: 2.5rem; max-width: 640px; }
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: rgba(88,166,255,0.1);
+    border: 1px solid rgba(88,166,255,0.3);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 1rem;
+  }
+  h1 { font-size: clamp(1.8rem,5vw,2.8rem); font-weight: 600; margin-bottom: 0.5rem; }
+  h1 span { color: var(--amber); }
+  .subtitle { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  /* Escenario */
+  .scenario-selector {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 2rem;
+    max-width: 720px;
+  }
+  .scenario-btn {
+    padding: 8px 18px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+  }
+  .scenario-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .scenario-btn.active { background: rgba(88,166,255,0.15); border-color: var(--blue); color: var(--blue); }
+
+  .scenario-box {
+    width: 100%;
+    max-width: 720px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .scenario-box h3 { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--amber); margin-bottom: 0.75rem; }
+  .scenario-text { font-family: 'Lora', serif; font-size: 17px; line-height: 1.7; color: var(--text); }
+
+  /* Árbol */
+  .tree-container { width: 100%; max-width: 720px; }
+  .tree-level { margin-bottom: 1.5rem; }
+  .tree-level-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    padding-left: 0.5rem;
+    border-left: 2px solid var(--border);
+  }
+  .node-row {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .node-row.cols-1 { grid-template-columns: 1fr; }
+  .node-row.cols-2 { grid-template-columns: 1fr 1fr; }
+
+  .tree-node {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+  }
+  .tree-node:hover { border-color: rgba(88,166,255,0.4); transform: translateY(-2px); }
+  .tree-node.selected { border-color: var(--blue); background: rgba(88,166,255,0.08); }
+  .tree-node.good { border-color: rgba(63,185,80,0.5); }
+  .tree-node.bad { border-color: rgba(248,81,73,0.5); }
+  .tree-node.neutral { border-color: rgba(210,153,34,0.4); }
+  .tree-node.disabled { opacity: 0.35; pointer-events: none; }
+
+  .node-type {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+  .node-type.good { color: var(--green); }
+  .node-type.bad { color: var(--red); }
+  .node-type.neutral { color: var(--amber); }
+  .node-type.choice { color: var(--blue); }
+
+  .node-text { font-size: 14px; line-height: 1.5; color: var(--text); }
+  .node-impact {
+    display: flex;
+    gap: 6px;
+    margin-top: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .impact-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+  .impact-tag.short { background: rgba(88,166,255,0.15); color: var(--blue); }
+  .impact-tag.long { background: rgba(188,140,255,0.15); color: var(--purple); }
+  .impact-tag.social { background: rgba(63,185,80,0.15); color: var(--green); }
+  .impact-tag.personal { background: rgba(248,81,73,0.15); color: var(--red); }
+
+  .connector {
+    width: 1px;
+    height: 24px;
+    background: linear-gradient(to bottom, var(--blue), transparent);
+    margin: 0 auto 0.75rem;
+    opacity: 0.4;
+  }
+
+  /* Panel de reflexión */
+  .reflection-panel {
+    width: 100%;
+    max-width: 720px;
+    margin-top: 2rem;
+    display: none;
+  }
+  .reflection-panel.visible { display: block; }
+
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card h4 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+  .path-display {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .path-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .path-arrow { color: var(--muted); margin-top: 2px; flex-shrink: 0; }
+
+  .reflection-q { font-family: 'Lora', serif; font-size: 15px; font-style: italic; color: var(--text); margin-bottom: 0.75rem; line-height: 1.5; }
+  textarea {
+    width: 100%;
+    min-height: 100px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    resize: vertical;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { outline: none; border-color: var(--blue); }
+  textarea::placeholder { color: var(--muted); }
+
+  .score-display {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .score-item { text-align: center; }
+  .score-val { font-size: 1.8rem; font-weight: 600; margin-bottom: 4px; }
+  .score-lbl { font-size: 11px; color: var(--muted); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border-radius: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .btn:hover { background: var(--surface); border-color: rgba(255,255,255,0.2); }
+  .btn-blue { background: rgba(88,166,255,0.15); border-color: var(--blue); color: var(--blue); }
+  .btn-blue:hover { background: rgba(88,166,255,0.25); }
+  .btn-row { display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap; }
+
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
+  .animate-in { animation: fadeIn 0.35s ease forwards; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="badge">OA2 · Toma de decisiones</div>
+  <h1>Árbol de <span>consecuencias</span></h1>
+  <p class="subtitle">Explora cómo una decisión se ramifica en efectos a corto y largo plazo. Cada elección importa.</p>
+</header>
+
+<div class="scenario-selector">
+  <button class="scenario-btn active" onclick="loadScenario(0, this)">Conflicto en equipo</button>
+  <button class="scenario-btn" onclick="loadScenario(1, this)">Trampa en examen</button>
+  <button class="scenario-btn" onclick="loadScenario(2, this)">Redes sociales en clases</button>
+</div>
+
+<div class="scenario-box">
+  <h3>Escenario</h3>
+  <p class="scenario-text" id="scenario-text"></p>
+</div>
+
+<div class="tree-container" id="tree-container"></div>
+
+<div class="reflection-panel" id="reflection-panel">
+  <div class="summary-card">
+    <h4>Tu camino de decisiones</h4>
+    <div class="path-display" id="path-display"></div>
+    <div class="score-display">
+      <div class="score-item">
+        <div class="score-val" id="score-short" style="color:var(--blue)">–</div>
+        <div class="score-lbl">Impacto inmediato</div>
+      </div>
+      <div class="score-item">
+        <div class="score-val" id="score-long" style="color:var(--purple)">–</div>
+        <div class="score-lbl">Impacto a futuro</div>
+      </div>
+      <div class="score-item">
+        <div class="score-val" id="score-social" style="color:var(--green)">–</div>
+        <div class="score-lbl">Impacto relacional</div>
+      </div>
+    </div>
+  </div>
+  <div class="summary-card">
+    <h4>Reflexión final</h4>
+    <p class="reflection-q" id="final-q"></p>
+    <textarea placeholder="Escribe tu análisis aquí..."></textarea>
+    <div class="btn-row">
+      <button class="btn" onclick="resetTree()">↺ Tomar decisiones distintas</button>
+      <button class="btn btn-blue" onclick="loadScenario((currentScenario+1)%3, document.querySelectorAll('.scenario-btn')[(currentScenario+1)%3])">Siguiente escenario →</button>
+    </div>
+    <div style="margin-top:1.25rem;background:rgba(88,166,255,0.06);border:1px solid rgba(88,166,255,0.2);border-radius:10px;padding:1.25rem;">
+      <div style="font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--blue);margin-bottom:0.75rem;">📄 Generar constancia de actividad</div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+        <input type="text" id="student-name" placeholder="Tu nombre completo" style="flex:1;min-width:180px;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-family:'Space Grotesk',sans-serif;font-size:13px;color:var(--text);">
+        <input type="text" id="student-group" placeholder="Grupo / Grado" style="width:120px;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-family:'Space Grotesk',sans-serif;font-size:13px;color:var(--text);">
+      </div>
+      <button class="btn btn-blue" onclick="generatePDF()" style="width:100%;justify-content:center;">↓ Descargar constancia PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const scenarios = [
+  {
+    text: "Estás trabajando en un proyecto grupal. Un compañero no cumplió su parte y el trabajo se entregará en 2 horas. El resto del equipo quiere poner su nombre de todas formas para evitar conflictos. ¿Qué harías?",
+    levels: [
+      {
+        label: "Nivel 1 · Decisión inicial",
+        nodes: [
+          { id:'A1', text:"Hablar con el compañero directamente antes de decidir", type:'choice', tags:['short'], next:['B1','B2'] },
+          { id:'A2', text:"Aceptar el consenso del grupo y no incluir su nombre", type:'choice', tags:['short'], next:['B3','B4'] },
+          { id:'A3', text:"Incluir su nombre sin comentar nada", type:'choice', tags:['short'], next:['B5','B6'] },
+        ]
+      },
+      {
+        label: "Nivel 2 · Consecuencia inmediata",
+        allNodes: [
+          { id:'B1', text:"El compañero explica que tuvo una crisis familiar", type:'good', tags:['social','short'], next:['C1'] },
+          { id:'B2', text:"El compañero se molesta y genera tensión en el grupo", type:'bad', tags:['social','short'], next:['C2'] },
+          { id:'B3', text:"El grupo entrega a tiempo, hay alivio momentáneo", type:'neutral', tags:['short'], next:['C3'] },
+          { id:'B4', text:"El compañero nunca sabe que lo excluiste", type:'bad', tags:['personal','short'], next:['C4'] },
+          { id:'B5', text:"El grupo queda conforme, el trabajo sale bien", type:'neutral', tags:['short'], next:['C5'] },
+          { id:'B6', text:"El compañero descubre que no trabajó y no hay consecuencias", type:'bad', tags:['personal'], next:['C6'] },
+        ]
+      },
+      {
+        label: "Nivel 3 · Consecuencia a largo plazo",
+        allNodes: [
+          { id:'C1', text:"Construyes confianza y resuelves el problema con empatía", type:'good', tags:['long','social'] },
+          { id:'C2', text:"Aprendes a manejar conversaciones difíciles, aunque incomodas", type:'neutral', tags:['long','personal'] },
+          { id:'C3', text:"La dinámica del grupo se resiente en proyectos futuros", type:'bad', tags:['long','social'] },
+          { id:'C4', text:"El patrón se repite: el compañero no mejora porque no recibió retroalimentación", type:'bad', tags:['long','personal'] },
+          { id:'C5', text:"El compañero aprende que puede no participar sin consecuencias", type:'bad', tags:['long','social'] },
+          { id:'C6', text:"Tu integridad como líder de equipo se debilita gradualmente", type:'bad', tags:['long','personal'] },
+        ]
+      }
+    ],
+    finalQ: "¿Cuándo es más difícil tomar la decisión correcta: cuando el costo es inmediato o cuando las consecuencias son invisibles al principio?"
+  },
+  {
+    text: "Estás en el examen más importante del semestre. El estudiante a tu lado tiene todas las respuestas visibles en una hoja. El maestro está distraído y nadie más te vería. Decides no copiar. Pero tu vecino te susurra las respuestas. ¿Cómo respondes?",
+    levels: [
+      {
+        label: "Nivel 1 · Decisión inicial",
+        nodes: [
+          { id:'A1', text:"Ignorar el susurro y concentrarte en tu propio trabajo", type:'choice', tags:['personal'], next:['B1','B2'] },
+          { id:'A2', text:"Pedir en voz baja que pare, sin delatar", type:'choice', tags:['social'], next:['B3','B4'] },
+          { id:'A3', text:"Escuchar las respuestas 'solo para comparar'", type:'choice', tags:['personal'], next:['B5','B6'] },
+        ]
+      },
+      {
+        label: "Nivel 2 · Consecuencia inmediata",
+        allNodes: [
+          { id:'B1', text:"Terminas con las respuestas que realmente sabes", type:'good', tags:['personal','short'], next:['C1'] },
+          { id:'B2', text:"Sientes ansiedad por ignorar una 'ayuda' disponible", type:'neutral', tags:['personal','short'], next:['C2'] },
+          { id:'B3', text:"Tu vecino detiene los susurros, hay una pausa incómoda", type:'neutral', tags:['social','short'], next:['C3'] },
+          { id:'B4', text:"Tu vecino se molesta y siente que lo juzgas", type:'bad', tags:['social','short'], next:['C4'] },
+          { id:'B5', text:"Completas el examen más rápido, pero con información ajena", type:'bad', tags:['short','personal'], next:['C5'] },
+          { id:'B6', text:"No sabes si las respuestas eran correctas o erróneas", type:'bad', tags:['short'], next:['C6'] },
+        ]
+      },
+      {
+        label: "Nivel 3 · Consecuencia a largo plazo",
+        allNodes: [
+          { id:'C1', text:"Tu calificación refleja lo que sabes; puedes identificar tus vacíos reales", type:'good', tags:['long','personal'] },
+          { id:'C2', text:"Desarrollas tolerancia a la incomodidad de decisiones éticas difíciles", type:'good', tags:['long','personal'] },
+          { id:'C3', text:"Estableces un límite sin destruir la relación", type:'good', tags:['long','social'] },
+          { id:'C4', text:"La relación se daña, pero mantuviste tu integridad", type:'neutral', tags:['long','social'] },
+          { id:'C5', text:"El docente diseña una evaluación oral posterior; no puedes justificar tus respuestas", type:'bad', tags:['long','personal'] },
+          { id:'C6', text:"La duda sobre tu propio desempeño real persiste y afecta tu autoconfianza", type:'bad', tags:['long','personal'] },
+        ]
+      }
+    ],
+    finalQ: "¿Existe una diferencia entre 'no hacer trampa' y 'actuar con integridad'? ¿Cuál es más difícil de sostener?"
+  },
+  {
+    text: "Estás en clase y el tema es aburrido para ti. Tu teléfono tiene notificaciones. El maestro no parece notar si lo usas. Sin embargo, hay tres compañeros a tu alrededor que también están distraídos. ¿Qué decides hacer?",
+    levels: [
+      {
+        label: "Nivel 1 · Decisión inicial",
+        nodes: [
+          { id:'A1', text:"Guardar el teléfono y buscar algo interesante del tema", type:'choice', tags:['personal'], next:['B1','B2'] },
+          { id:'A2', text:"Revisar brevemente y volver a la clase", type:'choice', tags:['short'], next:['B3','B4'] },
+          { id:'A3', text:"Usar el teléfono libremente; el maestro no nota", type:'choice', tags:['short'], next:['B5','B6'] },
+        ]
+      },
+      {
+        label: "Nivel 2 · Consecuencia inmediata",
+        allNodes: [
+          { id:'B1', text:"Encuentras una conexión inesperada con tus intereses y te enganchas", type:'good', tags:['personal','short'], next:['C1'] },
+          { id:'B2', text:"La clase sigue siendo poco atractiva, pero prestas atención básica", type:'neutral', tags:['short'], next:['C2'] },
+          { id:'B3', text:"'Brevemente' se convierte en 15 minutos sin darte cuenta", type:'bad', tags:['personal','short'], next:['C3'] },
+          { id:'B4', text:"El maestro te pide que dejes el teléfono frente a todos", type:'bad', tags:['social','short'], next:['C4'] },
+          { id:'B5', text:"Tus compañeros hacen lo mismo y la clase se desintegra", type:'bad', tags:['social','short'], next:['C5'] },
+          { id:'B6', text:"Pierdes un concepto clave que aparecerá en el siguiente examen", type:'bad', tags:['personal','short'], next:['C6'] },
+        ]
+      },
+      {
+        label: "Nivel 3 · Consecuencia a largo plazo",
+        allNodes: [
+          { id:'C1', text:"Desarrollas la habilidad de encontrar relevancia en cualquier tema", type:'good', tags:['long','personal'] },
+          { id:'C2', text:"Construyes el hábito de la atención sostenida, valioso en cualquier carrera", type:'good', tags:['long','personal'] },
+          { id:'C3', text:"Tu capacidad de concentración se acorta progresivamente", type:'bad', tags:['long','personal'] },
+          { id:'C4', text:"La relación con el docente cambia; sientes su clase como amenaza", type:'bad', tags:['long','social'] },
+          { id:'C5', text:"El ambiente de la clase deteriora el aprendizaje de todos", type:'bad', tags:['long','social'] },
+          { id:'C6', text:"El conocimiento fragmentado acumula vacíos que frenan tu progreso", type:'bad', tags:['long','personal'] },
+        ]
+      }
+    ],
+    finalQ: "¿Cómo influye en tu decisión saber que otros compañeros también están distraídos? ¿Qué dice eso sobre cómo tomamos decisiones en grupo?"
+  }
+];
+
+let currentScenario = 0;
+let selectedPath = [];
+let activeLevel = 0;
+
+function loadScenario(idx, btn) {
+  currentScenario = idx;
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedPath = [];
+  activeLevel = 0;
+  document.getElementById('scenario-text').textContent = scenarios[idx].text;
+  document.getElementById('reflection-panel').classList.remove('visible');
+  renderTree();
+}
+
+function renderTree() {
+  const s = scenarios[currentScenario];
+  const container = document.getElementById('tree-container');
+  container.innerHTML = '';
+
+  s.levels.forEach((level, li) => {
+    if (li > activeLevel) return;
+
+    const levelDiv = document.createElement('div');
+    levelDiv.className = 'tree-level animate-in';
+
+    const label = document.createElement('div');
+    label.className = 'tree-level-label';
+    label.textContent = level.label;
+    levelDiv.appendChild(label);
+
+    if (li > 0 && selectedPath.length >= li) {
+      const conn = document.createElement('div');
+      conn.className = 'connector';
+      levelDiv.insertBefore(conn, label);
+    }
+
+    const nodes = li === 0 ? level.nodes : getVisibleNodes(li);
+    const row = document.createElement('div');
+    row.className = `node-row cols-${Math.min(nodes.length, 2)}`;
+
+    nodes.forEach(node => {
+      const nd = document.createElement('div');
+      nd.className = `tree-node ${node.type}`;
+      const isSelected = selectedPath.some(p => p.id === node.id);
+      const isDisabled = li < activeLevel && !isSelected;
+      if (isSelected) nd.classList.add('selected');
+      if (isDisabled) nd.classList.add('disabled');
+
+      const typeLabel = { good:'✓ Consecuencia positiva', bad:'✗ Consecuencia negativa', neutral:'◈ Consecuencia mixta', choice:'→ Decisión' }[node.type] || '';
+      const tags = (node.tags || []).map(t => {
+        const labels = { short:'Corto plazo', long:'Largo plazo', social:'Relacional', personal:'Personal' };
+        return `<span class="impact-tag ${t}">${labels[t]}</span>`;
+      }).join('');
+
+      nd.innerHTML = `
+        <div class="node-type ${node.type}">${typeLabel}</div>
+        <div class="node-text">${node.text}</div>
+        ${tags ? `<div class="node-impact">${tags}</div>` : ''}
+      `;
+
+      if (!isDisabled && li === activeLevel) {
+        nd.onclick = () => selectNode(li, node);
+      }
+      row.appendChild(nd);
+    });
+
+    levelDiv.appendChild(row);
+    container.appendChild(levelDiv);
+  });
+}
+
+function getVisibleNodes(levelIdx) {
+  const s = scenarios[currentScenario];
+  const level = s.levels[levelIdx];
+  if (levelIdx === 0) return level.nodes;
+  const prevSelected = selectedPath[levelIdx - 1];
+  if (!prevSelected || !prevSelected.next) return [];
+  return level.allNodes.filter(n => prevSelected.next.includes(n.id));
+}
+
+function selectNode(li, node) {
+  selectedPath = selectedPath.slice(0, li);
+  selectedPath.push(node);
+  activeLevel = li + 1;
+
+  if (li === scenarios[currentScenario].levels.length - 1) {
+    showReflection();
+  } else {
+    renderTree();
+  }
+}
+
+function showReflection() {
+  renderTree();
+  const s = scenarios[currentScenario];
+  const panel = document.getElementById('reflection-panel');
+  panel.classList.add('visible');
+
+  const pathDisplay = document.getElementById('path-display');
+  pathDisplay.innerHTML = selectedPath.map((node, i) => `
+    <div class="path-step">
+      <span class="path-arrow">${i === 0 ? '▶' : '↳'}</span>
+      <span style="font-size:13px;color:${node.type==='good'?'var(--green)':node.type==='bad'?'var(--red)':'var(--amber)'}">${node.text}</span>
+    </div>
+  `).join('');
+
+  const scores = {
+    short: selectedPath.filter(n => (n.tags||[]).includes('short')).length > 1 ? '+' : '–',
+    long: selectedPath.filter(n => (n.tags||[]).includes('long') && n.type==='good').length > 0 ? '✓' : '✗',
+    social: selectedPath.filter(n => (n.tags||[]).includes('social') && n.type==='good').length > 0 ? '✓' : '~'
+  };
+  document.getElementById('score-short').textContent = scores.short;
+  document.getElementById('score-long').textContent = scores.long;
+  document.getElementById('score-social').textContent = scores.social;
+  document.getElementById('final-q').textContent = s.finalQ;
+}
+
+function resetTree() {
+  selectedPath = [];
+  activeLevel = 0;
+  document.getElementById('reflection-panel').classList.remove('visible');
+  renderTree();
+}
+
+loadScenario(0, document.querySelector('.scenario-btn'));
+
+function generatePDF() {
+  const name = document.getElementById('student-name').value.trim();
+  const group = document.getElementById('student-group').value.trim();
+  if (!name) { alert('Por favor escribe tu nombre para generar la constancia.'); return; }
+  if (selectedPath.length === 0) { alert('Completa al menos un camino de decisiones.'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, M = 18;
+  let y = 0;
+
+  doc.setFillColor(13,17,23);
+  doc.rect(0,0,W,38,'F');
+  doc.setFillColor(88,166,255);
+  doc.rect(0,34,W,4,'F');
+  doc.setTextColor(230,237,243);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(18);
+  doc.text('OA2 · Árbol de Consecuencias', M, 16);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(10);
+  doc.setTextColor(139,148,158);
+  doc.text('Objeto de aprendizaje · Toma de decisiones', M, 25);
+  doc.text('Constancia de participación', M, 31);
+
+  y = 50;
+  doc.setFillColor(22,27,34);
+  doc.roundedRect(M,y,W-M*2,28,3,3,'F');
+  doc.setTextColor(230,237,243);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.text('Estudiante:', M+6, y+9);
+  doc.setFont('helvetica','normal');
+  doc.text(name, M+32, y+9);
+  doc.setFont('helvetica','bold');
+  doc.text('Grupo:', M+6, y+18);
+  doc.setFont('helvetica','normal');
+  doc.text(group||'—', M+22, y+18);
+  doc.setFont('helvetica','bold');
+  doc.text('Fecha:', W/2+4, y+9);
+  doc.setFont('helvetica','normal');
+  doc.text(new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'long',year:'numeric'}), W/2+18, y+9);
+  const code = 'OA2-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).substr(2,4).toUpperCase();
+  doc.setFont('helvetica','bold');
+  doc.text('Código:', W/2+4, y+18);
+  doc.setFont('courier','bold');
+  doc.setTextColor(88,166,255);
+  doc.text(code, W/2+20, y+18);
+
+  y += 36;
+  const scName = scenarios[currentScenario].text.slice(0,80)+'...';
+  doc.setTextColor(13,17,23);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(12);
+  doc.text('Escenario trabajado', M, y);
+  y += 6;
+  doc.setFillColor(88,166,255);
+  doc.rect(M,y,35,0.5,'F');
+  y += 7;
+  doc.setFont('helvetica','italic');
+  doc.setFontSize(10);
+  doc.setTextColor(60,60,80);
+  const scLines = doc.splitTextToSize(scenarios[currentScenario].text, W-M*2);
+  doc.text(scLines, M, y);
+  y += scLines.length*5 + 8;
+
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(12);
+  doc.setTextColor(13,17,23);
+  doc.text('Camino de decisiones tomado', M, y);
+  y += 6;
+  doc.setFillColor(88,166,255);
+  doc.rect(M,y,50,0.5,'F');
+  y += 8;
+
+  const typeColors = { good:[3,185,80], bad:[248,81,73], neutral:[210,153,34], choice:[88,166,255] };
+  selectedPath.forEach((node, i) => {
+    if (y > 255) { doc.addPage(); y = 20; }
+    const [r,g,b] = typeColors[node.type]||[100,100,100];
+    doc.setFillColor(r,g,b,0.1);
+    const lines = doc.splitTextToSize(node.text, W-M*2-20);
+    const bh = lines.length*5+12;
+    doc.setFillColor(245,247,250);
+    doc.roundedRect(M,y,W-M*2,bh,2,2,'F');
+    doc.setFillColor(r,g,b);
+    doc.rect(M,y,2,bh,'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(8);
+    doc.setTextColor(r,g,b);
+    const labels = {good:'Consecuencia positiva',bad:'Consecuencia negativa',neutral:'Resultado mixto',choice:'Decisión tomada'};
+    doc.text((i===0?'▶ ':'↳ ')+(labels[node.type]||''), M+5, y+7);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(10);
+    doc.setTextColor(26,26,46);
+    doc.text(lines, M+5, y+13);
+    y += bh+4;
+  });
+
+  const refText = document.querySelector('#reflection-panel textarea')?.value||'';
+  if (refText.trim()) {
+    if (y > 240) { doc.addPage(); y = 20; }
+    y += 4;
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(11);
+    doc.setTextColor(13,17,23);
+    doc.text('Reflexión escrita', M, y);
+    y += 7;
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(10);
+    doc.setTextColor(70,70,80);
+    const rLines = doc.splitTextToSize(refText, W-M*2);
+    doc.text(rLines, M, y);
+    y += rLines.length*5+4;
+  }
+
+  const footY = Math.max(y+10, 268);
+  doc.setFillColor(13,17,23);
+  doc.rect(0,footY,W,22,'F');
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.setTextColor(139,148,158);
+  doc.text('Constancia de participación · Código: '+code, W/2, footY+8, {align:'center'});
+  doc.text('Generado el '+new Date().toLocaleString('es-MX'), W/2, footY+15, {align:'center'});
+
+  doc.save('constancia_OA2_'+name.replace(/\s+/g,'_')+'.pdf');
+}
+</script>
+</body>
+</html>

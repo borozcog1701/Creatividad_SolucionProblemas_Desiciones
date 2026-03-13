@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratorio de Pensamiento · Objetos de Aprendizaje</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #f2ede4;
+    --ink:      #18120a;
+    --ink2:     #4a3f30;
+    --cream:    #faf7f0;
+    --line:     rgba(24,18,10,0.12);
+    --line2:    rgba(24,18,10,0.06);
+
+    --c1: #b94a2c;   --c1l: #fdf0eb;  /* OA1 coral-rojo */
+    --c2: #1a5c8a;   --c2l: #e8f2fa;  /* OA2 azul marino */
+    --c3: #7a3555;   --c3l: #f7edf3;  /* OA3 ciruela */
+    --c4: #2d6b3e;   --c4l: #e8f5ed;  /* OA4 verde bosque */
+    --c5: #b07a18;   --c5l: #fdf6e3;  /* OA5 ámbar */
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE TEXTURE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.028;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Large decorative background number */
+  .hero-bg-num {
+    position: absolute;
+    right: -0.05em;
+    top: 50%;
+    transform: translateY(-52%);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(280px, 40vw, 520px);
+    font-weight: 300;
+    color: rgba(24,18,10,0.04);
+    line-height: 1;
+    user-select: none;
+    pointer-events: none;
+    letter-spacing: -0.05em;
+  }
+
+  /* Horizontal rule lines */
+  .h-rule {
+    width: 100%;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.75rem 3rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-brand {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink2);
+  }
+  .nav-right {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+  }
+  .nav-link {
+    font-size: 12px;
+    color: var(--ink2);
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+  .nav-link:hover { opacity: 1; }
+
+  .hero-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4rem 3rem;
+    max-width: 780px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.8s ease both;
+  }
+  .eyebrow-line {
+    width: 32px;
+    height: 1px;
+    background: var(--c1);
+  }
+  .eyebrow-text {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--c1);
+    font-weight: 500;
+  }
+
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.2rem, 8vw, 7rem);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--c1);
+  }
+
+  .hero-desc {
+    font-size: 16px;
+    line-height: 1.75;
+    color: var(--ink2);
+    max-width: 520px;
+    margin-bottom: 3rem;
+    animation: fadeUp 0.8s 0.2s ease both;
+    font-weight: 300;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 2.5rem;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+  .meta-item { }
+  .meta-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.4rem;
+    font-weight: 300;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .meta-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink2);
+    opacity: 0.6;
+    margin-top: 4px;
+  }
+  .meta-divider {
+    width: 1px;
+    height: 48px;
+    background: var(--line);
+    align-self: center;
+  }
+
+  .hero-footer {
+    padding: 1.5rem 3rem;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .scroll-hint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink2);
+    opacity: 0.5;
+  }
+  .scroll-arrow {
+    width: 20px;
+    height: 20px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(45deg);
+    margin-top: -6px;
+    animation: bounce 2s ease infinite;
+  }
+  @keyframes bounce {
+    0%,100% { transform: rotate(45deg) translateY(0); }
+    50% { transform: rotate(45deg) translateY(4px); }
+  }
+
+  .skill-tags {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .skill-tag {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    color: var(--ink2);
+    opacity: 0.6;
+  }
+
+  /* ─── OA GRID SECTION ─── */
+  .section-oa {
+    padding: 6rem 3rem;
+  }
+
+  .section-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    margin-bottom: 4rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink2);
+    opacity: 0.5;
+    margin-bottom: 0.75rem;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 300;
+    line-height: 1.1;
+  }
+  .section-count {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem;
+    font-weight: 300;
+    color: rgba(24,18,10,0.08);
+    line-height: 1;
+  }
+
+  /* OA Card Grid — alternating layout */
+  .oa-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .oa-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--line);
+    min-height: 340px;
+    transition: background 0.4s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    position: relative;
+    overflow: hidden;
+  }
+  .oa-card:last-child { border-bottom: 1px solid var(--line); }
+  .oa-card:nth-child(even) { direction: rtl; }
+  .oa-card:nth-child(even) > * { direction: ltr; }
+
+  .oa-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .oa-card:hover::after { opacity: 1; }
+
+  .oa-card[data-color="1"]::after { background: var(--c1l); }
+  .oa-card[data-color="2"]::after { background: var(--c2l); }
+  .oa-card[data-color="3"]::after { background: var(--c3l); }
+  .oa-card[data-color="4"]::after { background: var(--c4l); }
+  .oa-card[data-color="5"]::after { background: var(--c5l); }
+
+  .oa-card-info {
+    padding: 3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    z-index: 1;
+  }
+
+  .oa-card-visual {
+    position: relative;
+    overflow: hidden;
+    border-left: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cream);
+    z-index: 1;
+    transition: background 0.4s;
+  }
+  .oa-card:nth-child(even) .oa-card-visual {
+    border-left: none;
+    border-right: 1px solid var(--line);
+  }
+
+  /* Big number in visual panel */
+  .oa-visual-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(120px, 16vw, 200px);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    transition: all 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    user-select: none;
+  }
+  .oa-card[data-color="1"] .oa-visual-num { color: rgba(185,74,44,0.12); }
+  .oa-card[data-color="2"] .oa-visual-num { color: rgba(26,92,138,0.12); }
+  .oa-card[data-color="3"] .oa-visual-num { color: rgba(122,53,85,0.12); }
+  .oa-card[data-color="4"] .oa-visual-num { color: rgba(45,107,62,0.12); }
+  .oa-card[data-color="5"] .oa-visual-num { color: rgba(176,122,24,0.12); }
+
+  .oa-card:hover .oa-visual-num {
+    transform: scale(1.08) translateY(-4px);
+  }
+  .oa-card[data-color="1"]:hover .oa-visual-num { color: rgba(185,74,44,0.22); }
+  .oa-card[data-color="2"]:hover .oa-visual-num { color: rgba(26,92,138,0.22); }
+  .oa-card[data-color="3"]:hover .oa-visual-num { color: rgba(122,53,85,0.22); }
+  .oa-card[data-color="4"]:hover .oa-visual-num { color: rgba(45,107,62,0.22); }
+  .oa-card[data-color="5"]:hover .oa-visual-num { color: rgba(176,122,24,0.22); }
+
+  /* Floating icon in visual */
+  .oa-visual-icon {
+    position: absolute;
+    font-size: 3rem;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: all 0.4s ease;
+    filter: grayscale(0);
+  }
+  .oa-card:hover .oa-visual-icon {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Card info content */
+  .oa-card-top {}
+  .oa-card-num {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 0.75rem;
+    transition: color 0.3s;
+  }
+  .oa-card[data-color="1"] .oa-card-num { color: var(--c1); }
+  .oa-card[data-color="2"] .oa-card-num { color: var(--c2); }
+  .oa-card[data-color="3"] .oa-card-num { color: var(--c3); }
+  .oa-card[data-color="4"] .oa-card-num { color: var(--c4); }
+  .oa-card[data-color="5"] .oa-card-num { color: var(--c5); }
+
+  .oa-card-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+    letter-spacing: -0.01em;
+  }
+  .oa-card-desc {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink2);
+    font-weight: 300;
+    max-width: 380px;
+  }
+
+  .oa-card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .oa-tags {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .oa-tag {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid;
+    font-weight: 400;
+  }
+  .oa-card[data-color="1"] .oa-tag { border-color: rgba(185,74,44,0.3); color: var(--c1); background: var(--c1l); }
+  .oa-card[data-color="2"] .oa-tag { border-color: rgba(26,92,138,0.3); color: var(--c2); background: var(--c2l); }
+  .oa-card[data-color="3"] .oa-tag { border-color: rgba(122,53,85,0.3); color: var(--c3); background: var(--c3l); }
+  .oa-card[data-color="4"] .oa-tag { border-color: rgba(45,107,62,0.3); color: var(--c4); background: var(--c4l); }
+  .oa-card[data-color="5"] .oa-tag { border-color: rgba(176,122,24,0.3); color: var(--c5); background: var(--c5l); }
+
+  .oa-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    border-radius: 2px;
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+    transition: all 0.25s;
+    background: transparent;
+  }
+  .oa-card[data-color="1"] .oa-cta:hover { background: var(--c1); border-color: var(--c1); color: #fff; }
+  .oa-card[data-color="2"] .oa-cta:hover { background: var(--c2); border-color: var(--c2); color: #fff; }
+  .oa-card[data-color="3"] .oa-cta:hover { background: var(--c3); border-color: var(--c3); color: #fff; }
+  .oa-card[data-color="4"] .oa-cta:hover { background: var(--c4); border-color: var(--c4); color: #fff; }
+  .oa-card[data-color="5"] .oa-cta:hover { background: var(--c5); border-color: var(--c5); color: #fff; }
+
+  .cta-arrow {
+    display: inline-block;
+    transition: transform 0.25s;
+  }
+  .oa-cta:hover .cta-arrow { transform: translateX(4px); }
+
+  /* Fase indicators on hover */
+  .oa-phases {
+    display: flex;
+    gap: 4px;
+    margin-top: 1rem;
+  }
+  .oa-phase-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--line);
+    transition: background 0.3s;
+  }
+  .oa-card[data-color="1"]:hover .oa-phase-dot { background: rgba(185,74,44,0.4); }
+  .oa-card[data-color="2"]:hover .oa-phase-dot { background: rgba(26,92,138,0.4); }
+  .oa-card[data-color="3"]:hover .oa-phase-dot { background: rgba(122,53,85,0.4); }
+  .oa-card[data-color="4"]:hover .oa-phase-dot { background: rgba(45,107,62,0.4); }
+  .oa-card[data-color="5"]:hover .oa-phase-dot { background: rgba(176,122,24,0.4); }
+  .oa-phase-dot.filled {
+    background: currentColor !important;
+  }
+
+  /* ─── COMPETENCIAS BANNER ─── */
+  .comp-banner {
+    background: var(--ink);
+    padding: 4rem 3rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  .comp-item {
+    padding: 2rem 2.5rem;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  .comp-item:last-child { border-right: none; }
+  .comp-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem;
+    font-weight: 300;
+    line-height: 1;
+    position: absolute;
+    right: 1.5rem;
+    top: 1.5rem;
+    opacity: 0.06;
+    color: #fff;
+  }
+  .comp-icon { font-size: 1.5rem; margin-bottom: 1rem; display: block; }
+  .comp-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .comp-item:nth-child(1) .comp-label { color: #f4a261; }
+  .comp-item:nth-child(2) .comp-label { color: #74b9ff; }
+  .comp-item:nth-child(3) .comp-label { color: #55efc4; }
+  .comp-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem;
+    font-weight: 300;
+    color: #fff;
+    margin-bottom: 0.75rem;
+    line-height: 1.15;
+  }
+  .comp-desc {
+    font-size: 13px;
+    line-height: 1.7;
+    color: rgba(255,255,255,0.45);
+    font-weight: 300;
+  }
+  .comp-oa-list {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .comp-oa-pill {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: 3px 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    color: rgba(255,255,255,0.5);
+  }
+
+  /* ─── HOW IT WORKS ─── */
+  .how-section {
+    padding: 6rem 3rem;
+    background: var(--cream);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .how-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin-top: 3rem;
+  }
+  .how-item {
+    padding: 2rem 2rem 2rem 0;
+    border-right: 1px solid var(--line);
+    padding-right: 2rem;
+  }
+  .how-item:last-child { border-right: none; }
+  .how-item:not(:first-child) { padding-left: 2rem; }
+  .how-step {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 3rem;
+    font-weight: 300;
+    color: rgba(24,18,10,0.1);
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+  .how-title {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    color: var(--ink);
+  }
+  .how-desc {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink2);
+    font-weight: 300;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    padding: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .footer-brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-weight: 300;
+    color: var(--ink);
+  }
+  .footer-brand span { color: var(--c1); font-style: italic; }
+  .footer-meta {
+    font-size: 12px;
+    color: var(--ink2);
+    opacity: 0.45;
+    letter-spacing: 0.04em;
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 860px) {
+    .nav { padding: 1.25rem 1.5rem; }
+    .nav-right { display: none; }
+    .hero-content { padding: 3rem 1.5rem; }
+    .hero-footer { padding: 1.25rem 1.5rem; }
+    .hero-bg-num { font-size: 200px; opacity: 0.03; }
+
+    .oa-card {
+      grid-template-columns: 1fr;
+      direction: ltr !important;
+    }
+    .oa-card-visual {
+      min-height: 160px;
+      border-left: none !important;
+      border-right: none !important;
+      border-top: 1px solid var(--line);
+    }
+    .oa-card:nth-child(even) { direction: ltr; }
+    .oa-card-info { padding: 2rem 1.5rem; }
+
+    .comp-banner { grid-template-columns: 1fr; }
+    .comp-item { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .comp-item:last-child { border-bottom: none; }
+
+    .how-grid { grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .how-item { border-right: none; padding: 1.25rem 0; }
+
+    .section-oa { padding: 4rem 1.5rem; }
+    .how-section { padding: 4rem 1.5rem; }
+    footer { padding: 2rem 1.5rem; }
+  }
+  @media (max-width: 520px) {
+    .how-grid { grid-template-columns: 1fr; }
+    .hero-meta { gap: 1.5rem; }
+    .comp-banner { padding: 3rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HERO ══════════════ -->
+<section class="hero">
+  <div class="hero-bg-num">5</div>
+
+  <nav class="nav">
+    <div class="nav-brand">Laboratorio de Pensamiento</div>
+    <div class="nav-right">
+      <a href="#objetos" class="nav-link">Objetos</a>
+      <a href="#competencias" class="nav-link">Competencias</a>
+      <a href="#como-funciona" class="nav-link">Cómo funciona</a>
+    </div>
+  </nav>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <div class="eyebrow-line"></div>
+      <span class="eyebrow-text">Educación · Pensamiento crítico</span>
+    </div>
+
+    <h1 class="hero-title">
+      Aprender<br>
+      a <em>pensar</em><br>
+      mejor
+    </h1>
+
+    <p class="hero-desc">
+      Cinco objetos de aprendizaje interactivos diseñados para desarrollar creatividad, toma de decisiones y solución de problemas en estudiantes de nivel medio y superior.
+    </p>
+
+    <div class="hero-meta">
+      <div class="meta-item">
+        <div class="meta-num">5</div>
+        <div class="meta-label">Actividades</div>
+      </div>
+      <div class="meta-divider"></div>
+      <div class="meta-item">
+        <div class="meta-num">3</div>
+        <div class="meta-label">Competencias</div>
+      </div>
+      <div class="meta-divider"></div>
+      <div class="meta-item">
+        <div class="meta-num">PDF</div>
+        <div class="meta-label">Constancia</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-footer">
+    <div class="scroll-hint">
+      <span>Explorar</span>
+      <div class="scroll-arrow"></div>
+    </div>
+    <div class="skill-tags">
+      <span class="skill-tag">Bloom</span>
+      <span class="skill-tag">Pensamiento de orden superior</span>
+      <span class="skill-tag">Aprendizaje activo</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ OA GRID ══════════════ -->
+<section class="section-oa" id="objetos">
+  <div class="section-header">
+    <div>
+      <div class="section-label">Objetos de aprendizaje</div>
+      <h2 class="section-title">Cinco experiencias<br>de pensamiento activo</h2>
+    </div>
+    <div class="section-count">05</div>
+  </div>
+
+  <div class="oa-grid">
+
+    <!-- OA1 -->
+    <a class="oa-card reveal" data-color="1" href="OA1_generador_metaforas.html" target="_blank">
+      <div class="oa-card-info">
+        <div class="oa-card-top">
+          <div class="oa-card-num">OA · 01</div>
+          <h3 class="oa-card-name">El arte de<br>la metáfora</h3>
+          <p class="oa-card-desc">Conecta dos conceptos inesperados, construye una metáfora original y reflexiona sobre lo que revela. Un generador de combinaciones con galería de ideas.</p>
+          <div class="oa-phases">
+            <div class="oa-phase-dot filled" title="Generación"></div>
+            <div class="oa-phase-dot filled" title="Reflexión"></div>
+            <div class="oa-phase-dot filled" title="Galería"></div>
+          </div>
+        </div>
+        <div class="oa-card-bottom">
+          <div class="oa-tags">
+            <span class="oa-tag">Creatividad</span>
+            <span class="oa-tag">3 fases</span>
+          </div>
+          <span class="oa-cta">Abrir <span class="cta-arrow">→</span></span>
+        </div>
+      </div>
+      <div class="oa-card-visual">
+        <div class="oa-visual-num">01</div>
+        <div class="oa-visual-icon">✦</div>
+      </div>
+    </a>
+
+    <!-- OA2 -->
+    <a class="oa-card reveal" data-color="2" href="OA2_arbol_consecuencias.html" target="_blank">
+      <div class="oa-card-info">
+        <div class="oa-card-top">
+          <div class="oa-card-num">OA · 02</div>
+          <h3 class="oa-card-name">Árbol de<br>consecuencias</h3>
+          <p class="oa-card-desc">Navega dilemas escolares reales y explora cómo cada decisión se ramifica en efectos a corto y largo plazo. Tres escenarios con retroalimentación.</p>
+          <div class="oa-phases">
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+          </div>
+        </div>
+        <div class="oa-card-bottom">
+          <div class="oa-tags">
+            <span class="oa-tag">Toma de decisiones</span>
+            <span class="oa-tag">Branching</span>
+          </div>
+          <span class="oa-cta">Abrir <span class="cta-arrow">→</span></span>
+        </div>
+      </div>
+      <div class="oa-card-visual">
+        <div class="oa-visual-num">02</div>
+        <div class="oa-visual-icon">⑂</div>
+      </div>
+    </a>
+
+    <!-- OA3 -->
+    <a class="oa-card reveal" data-color="3" href="OA3_perspectivas_multiples.html" target="_blank">
+      <div class="oa-card-info">
+        <div class="oa-card-top">
+          <div class="oa-card-num">OA · 03</div>
+          <h3 class="oa-card-name">Ver con<br>otros ojos</h3>
+          <p class="oa-card-desc">La misma situación escolar, cuatro roles distintos. Escribe desde cada perspectiva y descubre los patrones que no habías notado. Ejercicio de empatía activa.</p>
+          <div class="oa-phases">
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+          </div>
+        </div>
+        <div class="oa-card-bottom">
+          <div class="oa-tags">
+            <span class="oa-tag">Creatividad</span>
+            <span class="oa-tag">Empatía</span>
+          </div>
+          <span class="oa-cta">Abrir <span class="cta-arrow">→</span></span>
+        </div>
+      </div>
+      <div class="oa-card-visual">
+        <div class="oa-visual-num">03</div>
+        <div class="oa-visual-icon">◉</div>
+      </div>
+    </a>
+
+    <!-- OA4 -->
+    <a class="oa-card reveal" data-color="4" href="OA4_causa_efecto.html" target="_blank">
+      <div class="oa-card-info">
+        <div class="oa-card-top">
+          <div class="oa-card-num">OA · 04</div>
+          <h3 class="oa-card-name">Diagrama<br>causa-efecto</h3>
+          <p class="oa-card-desc">Arrastra tarjetas y clasifica causas y efectos de problemas escolares reales. Mecánica drag-and-drop con verificación automática y retroalimentación.</p>
+          <div class="oa-phases">
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+          </div>
+        </div>
+        <div class="oa-card-bottom">
+          <div class="oa-tags">
+            <span class="oa-tag">Solución de problemas</span>
+            <span class="oa-tag">Drag & drop</span>
+          </div>
+          <span class="oa-cta">Abrir <span class="cta-arrow">→</span></span>
+        </div>
+      </div>
+      <div class="oa-card-visual">
+        <div class="oa-visual-num">04</div>
+        <div class="oa-visual-icon">⇄</div>
+      </div>
+    </a>
+
+    <!-- OA5 -->
+    <a class="oa-card reveal" data-color="5" href="OA5_design_thinking.html" target="_blank">
+      <div class="oa-card-info">
+        <div class="oa-card-top">
+          <div class="oa-card-num">OA · 05</div>
+          <h3 class="oa-card-name">Design<br>Thinking</h3>
+          <p class="oa-card-desc">Recorre las 5 fases del proceso de diseño centrado en el ser humano: empatizar, definir, idear, prototipar y evaluar, aplicadas a un reto escolar real.</p>
+          <div class="oa-phases">
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+            <div class="oa-phase-dot filled"></div>
+          </div>
+        </div>
+        <div class="oa-card-bottom">
+          <div class="oa-tags">
+            <span class="oa-tag">Solución de problemas</span>
+            <span class="oa-tag">5 fases</span>
+          </div>
+          <span class="oa-cta">Abrir <span class="cta-arrow">→</span></span>
+        </div>
+      </div>
+      <div class="oa-card-visual">
+        <div class="oa-visual-num">05</div>
+        <div class="oa-visual-icon">◈</div>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+<!-- ══════════════ COMPETENCIAS ══════════════ -->
+<section class="comp-banner" id="competencias">
+  <div class="comp-item reveal">
+    <div class="comp-num">01</div>
+    <span class="comp-icon">✦</span>
+    <div class="comp-label">Competencia 01</div>
+    <h3 class="comp-title">Creatividad</h3>
+    <p class="comp-desc">Capacidad de generar ideas originales, establecer conexiones inesperadas y ver situaciones desde múltiples ángulos. Opera en los niveles más altos de la taxonomía de Bloom.</p>
+    <div class="comp-oa-list">
+      <span class="comp-oa-pill">OA1 · Metáforas</span>
+      <span class="comp-oa-pill">OA3 · Perspectivas</span>
+    </div>
+  </div>
+  <div class="comp-item reveal">
+    <div class="comp-num">02</div>
+    <span class="comp-icon">⑂</span>
+    <div class="comp-label">Competencia 02</div>
+    <h3 class="comp-title">Toma de decisiones</h3>
+    <p class="comp-desc">Habilidad para evaluar opciones bajo incertidumbre, anticipar consecuencias y actuar con integridad. Trabaja con dilemas reales que reflejan el mundo escolar.</p>
+    <div class="comp-oa-list">
+      <span class="comp-oa-pill">OA2 · Árbol de consecuencias</span>
+    </div>
+  </div>
+  <div class="comp-item reveal">
+    <div class="comp-num">03</div>
+    <span class="comp-icon">◈</span>
+    <div class="comp-label">Competencia 03</div>
+    <h3 class="comp-title">Solución de problemas</h3>
+    <p class="comp-desc">Proceso sistemático para analizar causas, generar soluciones y prototiparlas. Combina pensamiento analítico con pensamiento creativo en un ciclo iterativo.</p>
+    <div class="comp-oa-list">
+      <span class="comp-oa-pill">OA4 · Causa-efecto</span>
+      <span class="comp-oa-pill">OA5 · Design Thinking</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CÓMO FUNCIONA ══════════════ -->
+<section class="how-section" id="como-funciona">
+  <div class="section-label">Funcionamiento</div>
+  <h2 class="section-title" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4vw,3rem);font-weight:300;margin-top:0.5rem;">Cada actividad sigue<br>el mismo flujo</h2>
+
+  <div class="how-grid">
+    <div class="how-item reveal">
+      <div class="how-step">01</div>
+      <div class="how-title">Contexto y reto</div>
+      <p class="how-desc">Cada objeto presenta una situación o problema escolar auténtico que sirve como punto de partida para la actividad.</p>
+    </div>
+    <div class="how-item reveal">
+      <div class="how-step">02</div>
+      <div class="how-title">Interacción activa</div>
+      <p class="how-desc">El estudiante escribe, arrastra, elige o navega — no solo lee. La mecánica varía por objeto para mantener el interés.</p>
+    </div>
+    <div class="how-item reveal">
+      <div class="how-step">03</div>
+      <div class="how-title">Reflexión guiada</div>
+      <p class="how-desc">Preguntas detonadoras y retroalimentación inmediata impulsan al estudiante a pensar sobre su propio proceso.</p>
+    </div>
+    <div class="how-item reveal">
+      <div class="how-step">04</div>
+      <div class="how-title">Constancia en PDF</div>
+      <p class="how-desc">Al concluir, el alumno descarga un PDF con su nombre, fecha, un código único de verificación y el resumen de sus respuestas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <div class="footer-brand">Laboratorio de <span>Pensamiento</span></div>
+  <div class="footer-meta">Diseño instruccional · Educación media y superior · 2025</div>
+</footer>
+
+<script>
+  // Intersection Observer for scroll reveals
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        // Stagger delay for grid items
+        const delay = entry.target.closest('.oa-grid') 
+          ? Array.from(document.querySelectorAll('.oa-card')).indexOf(entry.target) * 80
+          : 0;
+        setTimeout(() => entry.target.classList.add('visible'), delay);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Smooth anchor scroll
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  // Nav shrink on scroll
+  const nav = document.querySelector('.nav');
+  window.addEventListener('scroll', () => {
+    nav.style.padding = window.scrollY > 60 ? '1rem 3rem' : '1.75rem 3rem';
+    nav.style.transition = 'padding 0.3s ease';
+  });
+</script>
+</body>
+</html>
